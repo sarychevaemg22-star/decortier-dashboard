@@ -101,12 +101,13 @@
       <div id="tabs-b2b-b2c">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
           <h2 class="text-lg font-bold text-gray-800 mb-4">📊 Сводка по вкладке <span id="summary-tab" class="text-indigo-600"></span></h2>
-          <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             <div class="text-center"><p class="text-xs text-gray-500">Всего лидов</p><p id="sum-leads" class="text-2xl font-bold text-gray-900">-</p></div>
-            <div class="text-center"><p class="text-xs text-gray-500">Выручка (успешные + заказы)</p><p id="sum-rev-all" class="text-2xl font-bold text-gray-900">-</p></div>
+            <div class="text-center bg-green-50 rounded-lg p-3"><p class="text-xs text-gray-600 font-semibold">Общая выручка<br>(успех + предоплата)</p><p id="sum-rev-all" class="text-2xl font-bold text-green-700">-</p></div>
             <div class="text-center"><p class="text-xs text-gray-500">Всего успешных сделок</p><p id="sum-success" class="text-2xl font-bold text-green-700">-</p></div>
             <div class="text-center"><p class="text-xs text-gray-500">Выручка успешных</p><p id="sum-rev-succ" class="text-2xl font-bold text-green-700">-</p></div>
             <div class="text-center"><p class="text-xs text-gray-500">Конверсия</p><p id="sum-conv" class="text-2xl font-bold text-indigo-700">-</p></div>
+            <div class="text-center"><p class="text-xs text-gray-500">Средний чек<br>(успех + предоплата)</p><p id="sum-avg-check" class="text-2xl font-bold text-gray-900">-</p></div>
           </div>
         </div>
 
@@ -153,7 +154,7 @@
             <h2 class="text-xl font-bold text-gray-800">Клиенты по ABC-анализу</h2>
             <div class="flex gap-2 text-xs flex-wrap"><span class="chip a-group">A — 80% выручки</span><span class="chip b-group">B — 15% выручки</span><span class="chip c-group">C — 5% выручки</span></div>
           </div>
-          <p class="text-xs text-gray-500 mb-3">💡 Выручка = Успешно + Оплачено + Обратная связь + <b>Заказ</b>. Клик по группе → клиенты; клик по клиенту → сделки с ID.</p>
+          <p class="text-xs text-gray-500 mb-3">💡 Выручка = Успешно + Оплачено + Обратная связь + <b>Заказ (Предоплата)</b>. Клик по группе → клиенты; клик по клиенту → сделки с ID.</p>
           <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
               <thead class="bg-gray-50 border-b border-gray-200"><tr>
@@ -339,7 +340,7 @@
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGVYV8t0jRsoc3y8NqxK20dFUB2YR6F8ZjQ5OZJtfhCoyo7r8eNKi93cc6hY4w9c0i/exec';
 
     const WON_STAGES=['Оплачен полностью','Обратная связь','Успешно реализовано'];
-    const ORDER_STAGE='Заказ'; // ИСПРАВЛЕНО: baseStage обрезает "(" → стадия = "Заказ"
+    const ORDER_STAGE='Заказ';
     const LOST_BASE='Закрыто и не реализовано';
     const FUNNEL_MAP={'Неразобранное':0,'Новый':0,'В работе':0,'Квалифицирован':1,'Встреча назначена':2,'Встреча проведена':2,'ТЗ на просчет получено':3,'КП отправлено':3,'счет/договор отправлен':4,'Заказ':5,'Оплачен полностью':6,'Обратная связь':6,'Успешно реализовано':6};
 
@@ -538,25 +539,30 @@
 
     function renderSummary(){
       const totalLeads=filteredDeals.length;
-      const revAll=filteredDeals.filter(isRevenue).reduce((s,d)=>s+d.amount,0);
+      const revenueDeals=filteredDeals.filter(isRevenue);
+      const revAll=revenueDeals.reduce((s,d)=>s+d.amount,0);
       const successDeals=filteredDeals.filter(isWon);
       const revSuccess=successDeals.reduce((s,d)=>s+d.amount,0);
       const conv=totalLeads>0?((successDeals.length/totalLeads)*100).toFixed(1):'0.0';
+      const avgCheck=revenueDeals.length>0?(revAll/revenueDeals.length):0;
       document.getElementById('summary-tab').textContent=currentTab==='b2b'?'(B2B)':'(B2C)';
       document.getElementById('sum-leads').textContent=totalLeads;
       document.getElementById('sum-rev-all').textContent=fmtMoney(revAll);
       document.getElementById('sum-success').textContent=successDeals.length;
       document.getElementById('sum-rev-succ').textContent=fmtMoney(revSuccess);
       document.getElementById('sum-conv').textContent=conv+'%';
+      document.getElementById('sum-avg-check').textContent=fmtMoney(avgCheck);
     }
 
     function renderPeriodStats(){
       const totalLeads=filteredDeals.length;
-      const revAll=filteredDeals.filter(isRevenue).reduce((s,d)=>s+d.amount,0);
+      const revenueDeals=filteredDeals.filter(isRevenue);
+      const revAll=revenueDeals.reduce((s,d)=>s+d.amount,0);
       const successDeals=filteredDeals.filter(isWon);
       const revSuccess=successDeals.reduce((s,d)=>s+d.amount,0);
       const conv=totalLeads>0?((successDeals.length/totalLeads)*100).toFixed(1):'0.0';
-      const avgCheck=successDeals.length>0?(revSuccess/successDeals.length):0;
+      // ИСПРАВЛЕНО: средний чек считаем по всем revenue-сделкам (успешные + заказы)
+      const avgCheck=revenueDeals.length>0?(revAll/revenueDeals.length):0;
       const avgBudgetAll=totalLeads>0?(revAll/totalLeads):0;
       const lostDeals=filteredDeals.filter(isLost);
       const revLost=lostDeals.reduce((s,d)=>s+d.amount,0);
@@ -581,11 +587,11 @@
       tbody.innerHTML='';
       const rows=[
         {label:'Всего лидов', values:[totalLeads/periodMonths, totalLeads/periodWeeks, totalLeads/periodDays], fmt:v=>Math.round(v).toLocaleString('ru-RU')},
-        {label:'Выручка (успешные + заказы)', values:[revAll/periodMonths, revAll/periodWeeks, revAll/periodDays], fmt:v=>fmtMoney(v)},
+        {label:'Общая выручка (успех + предоплата)', values:[revAll/periodMonths, revAll/periodWeeks, revAll/periodDays], fmt:v=>fmtMoney(v)},
         {label:'Всего успешных сделок', values:[successDeals.length/periodMonths, successDeals.length/periodWeeks, successDeals.length/periodDays], fmt:v=>Math.round(v).toLocaleString('ru-RU')},
         {label:'Выручка успешных', values:[revSuccess/periodMonths, revSuccess/periodWeeks, revSuccess/periodDays], fmt:v=>fmtMoney(v)},
         {label:'Конверсия', values:[conv+'%', conv+'%', conv+'%'], fmt:v=>v, isStatic:true},
-        {label:'Средний чек (по успешным)', values:[avgCheck, avgCheck, avgCheck], fmt:v=>fmtMoney(v), isStatic:true},
+        {label:'Средний чек (успех + предоплата)', values:[avgCheck, avgCheck, avgCheck], fmt:v=>fmtMoney(v), isStatic:true},
         {label:'Средний бюджет (по всем)', values:[avgBudgetAll, avgBudgetAll, avgBudgetAll], fmt:v=>fmtMoney(v), isStatic:true},
         {label:'Средний бюджет по НЕуспешным', values:[avgBudgetLost, avgBudgetLost, avgBudgetLost], fmt:v=>fmtMoney(v), isStatic:true}
       ];
@@ -969,11 +975,13 @@
 
     function buildFunnelMetrics(deals){
       const totalLeads=deals.length;
-      const revAll=deals.filter(isRevenue).reduce((s,d)=>s+d.amount,0);
+      const revenueDeals=deals.filter(isRevenue);
+      const revAll=revenueDeals.reduce((s,d)=>s+d.amount,0);
       const successDeals=deals.filter(isWon);
       const revSuccess=successDeals.reduce((s,d)=>s+d.amount,0);
       const conv=totalLeads>0?((successDeals.length/totalLeads)*100).toFixed(1):'0.0';
-      const avgCheck=successDeals.length>0?(revSuccess/successDeals.length):0;
+      // ИСПРАВЛЕНО: средний чек по всем revenue-сделкам
+      const avgCheck=revenueDeals.length>0?(revAll/revenueDeals.length):0;
       const avgBudgetAll=totalLeads>0?(revAll/totalLeads):0;
       const lostDeals=deals.filter(isLost);
       const revLost=lostDeals.reduce((s,d)=>s+d.amount,0);
@@ -1007,16 +1015,15 @@
       document.getElementById('cmp-diff').textContent=(diff>0?'+':'')+diff;
       document.getElementById('cmp-diff').className=`text-lg font-bold ${diff>0?'text-green-700':diff<0?'text-red-700':'text-gray-700'}`;
 
-      // Воронка сравнения
       const f1=buildFunnelMetrics(deals1);
       const f2=buildFunnelMetrics(deals2);
       const funnelRows=[
         {label:'Всего лидов', v1:f1.totalLeads, v2:f2.totalLeads, fmt:v=>v.toLocaleString('ru-RU')},
-        {label:'Выручка (успешные + заказы)', v1:f1.revAll, v2:f2.revAll, fmt:v=>fmtMoney(v)},
+        {label:'Общая выручка (успех + предоплата)', v1:f1.revAll, v2:f2.revAll, fmt:v=>fmtMoney(v)},
         {label:'Всего успешных сделок', v1:f1.successDeals, v2:f2.successDeals, fmt:v=>v.toLocaleString('ru-RU')},
         {label:'Выручка успешных', v1:f1.revSuccess, v2:f2.revSuccess, fmt:v=>fmtMoney(v)},
         {label:'Конверсия', v1:f1.conv, v2:f2.conv, fmt:v=>v+'%', isPercent:true},
-        {label:'Средний чек (по успешным)', v1:f1.avgCheck, v2:f2.avgCheck, fmt:v=>fmtMoney(v)},
+        {label:'Средний чек (успех + предоплата)', v1:f1.avgCheck, v2:f2.avgCheck, fmt:v=>fmtMoney(v)},
         {label:'Средний бюджет (по всем)', v1:f1.avgBudgetAll, v2:f2.avgBudgetAll, fmt:v=>fmtMoney(v)},
         {label:'Средний бюджет по НЕуспешным', v1:f1.avgBudgetLost, v2:f2.avgBudgetLost, fmt:v=>fmtMoney(v)}
       ];
@@ -1030,7 +1037,6 @@
           diffClass=d>0?'comp-up':d<0?'comp-down':'comp-same';
         } else {
           const d=r.v2-r.v1;
-          diffStr=(d>0?'+':'')+r.fmt(Math.abs(d)).replace(/^(\+|-)/,'') + (d<0?' −':'');
           if(d<0) diffStr='−'+r.fmt(Math.abs(d));
           else if(d>0) diffStr='+'+r.fmt(d);
           else diffStr='0';
