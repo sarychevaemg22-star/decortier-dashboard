@@ -105,6 +105,7 @@
     </div>
 
     <div id="content" class="hidden space-y-6">
+
       <!-- ВКЛАДКИ B2B/B2C -->
       <div id="tabs-b2b-b2c">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
@@ -356,83 +357,62 @@
       <!-- ВКЛАДКА ИСТОЧНИКИ -->
       <div id="tab-sources-content" class="hidden space-y-6">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-          <h2 class="text-xl font-bold text-gray-800 mb-4">📡 Анализ по источникам</h2>
-          <p class="text-xs text-gray-500 mb-4">Выберите источник для детального анализа.</p>
-          <div class="mb-4">
-            <label class="text-xs text-gray-500 mb-1 block">Источник:</label>
-            <select id="source-select" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSourceAnalysis()">
-              <option value="">Все источники</option>
-            </select>
+          <h2 class="text-xl font-bold text-gray-800 mb-2">📡 Анализ источников по иерархиям</h2>
+          <p class="text-xs text-gray-500 mb-4">Иерархия 1: Откуда пришёл · Иерархия 2: За что платим · Иерархия 4: Что из этого вышло. Иерархия 3 (проверка разметки) работает служебно — восстанавливает источник из referrer.</p>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="setSourceView('h1')" id="src-h1" class="filter-btn active">Иерархия 1: Откуда пришёл</button>
+            <button onclick="setSourceView('h2')" id="src-h2" class="filter-btn">Иерархия 2: За что платим</button>
+            <button onclick="setSourceView('h4')" id="src-h4" class="filter-btn">Иерархия 4: Воронка × источник</button>
           </div>
         </div>
 
-        <div id="source-period-stats" class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-          <h2 class="text-lg font-bold text-gray-800 mb-4">📈 Средние показатели за период <span id="source-period-info" class="text-sm text-gray-500 font-normal"></span></h2>
+        <div id="src-h1-block" class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+          <h3 class="text-lg font-bold text-indigo-700 mb-2">📌 Иерархия 1: Откуда пришёл</h3>
+          <p class="text-xs text-gray-500 mb-4">Источник (смысловой) → Тип обращения → Канал (utm_medium). Клик по строке раскрывает следующий уровень.</p>
           <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-              <thead class="period-header border-b border-gray-200"><tr>
-                <th class="px-3 py-2 text-left font-semibold text-gray-600">Показатель</th>
-                <th class="px-3 py-2 text-right font-semibold text-gray-600">В месяц</th>
-                <th class="px-3 py-2 text-right font-semibold text-gray-600">В неделю</th>
-                <th class="px-3 py-2 text-right font-semibold text-gray-600">В день</th>
+              <thead class="bg-gray-50 border-b border-gray-200"><tr>
+                <th class="px-3 py-2 text-left font-semibold text-gray-600">Уровень / Значение</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Сделок</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Успешных</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Выручка</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Конверсия</th>
               </tr></thead>
-              <tbody id="source-period-table-body" class="divide-y divide-gray-100"></tbody>
+              <tbody id="h1-body"></tbody>
             </table>
           </div>
         </div>
 
-        <div id="source-bc-block" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-            💰 Анализ по бюджетным коридорам
-            <button onclick="toggleSourceBc()" class="text-xs bg-gray-200 px-3 py-1 rounded hover:bg-gray-300">
-              <span id="source-bc-toggle-text">Развернуть</span>
-            </button>
-          </h2>
-          <div id="source-bc-content" class="hidden">
-            <p class="text-xs text-gray-500 mb-3">💡 Клик по коридору → клиенты; клик по клиенту → сделки с ID.</p>
-            <div class="overflow-x-auto">
-              <table class="min-w-full text-sm">
-                <thead class="bg-gray-50 border-b border-gray-200"><tr>
-                  <th class="px-2 py-2 text-left font-semibold text-gray-600">Коридор</th>
-                  <th class="px-2 py-2 text-left font-semibold text-gray-600">Клиент ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Сделок ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Бюджет ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">ЛТВ ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Успешных ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Конверсия ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Ср. чек ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Ответ (ч) ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Цикл (дн) ↕</th>
-                  <th class="px-2 py-2 text-right font-semibold text-gray-600">Между сделками (дн) ↕</th>
-                </tr></thead>
-                <tbody id="source-bc-table-body" class="divide-y divide-gray-100"></tbody>
-              </table>
-            </div>
+        <div id="src-h2-block" class="hidden bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+          <h3 class="text-lg font-bold text-indigo-700 mb-2">💰 Иерархия 2: За что платим (UTM)</h3>
+          <p class="text-xs text-gray-500 mb-4">utm_campaign → utm_source → utm_medium → utm_content/utm_term. utm_source ≠ поле «Источник» — это техническая метка; смысловая группа показана в скобках.</p>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-200"><tr>
+                <th class="px-3 py-2 text-left font-semibold text-gray-600">Уровень / Значение</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Сделок</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Успешных</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Выручка</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Конверсия</th>
+              </tr></thead>
+              <tbody id="h2-body"></tbody>
+            </table>
           </div>
         </div>
 
-        <div id="source-closed-block" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h2 class="text-xl font-bold text-red-800 mb-4 flex items-center gap-2">
-            🚫 Закрытые сделки по причинам
-            <button onclick="toggleSourceClosed()" class="text-xs bg-gray-200 px-3 py-1 rounded hover:bg-gray-300">
-              <span id="source-closed-toggle-text">Развернуть</span>
-            </button>
-          </h2>
-          <div id="source-closed-content" class="hidden">
-            <p class="text-xs text-gray-500 mb-3">Все отказы («Закрыто и не реализовано»). Клик по причине → клиенты; клик по клиенту → сделки с ID.</p>
-            <div id="source-closed-summary" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4"></div>
-            <div class="overflow-x-auto">
-              <table class="min-w-full text-sm">
-                <thead class="bg-red-50 border-b border-red-200"><tr>
-                  <th class="px-3 py-2 text-left font-semibold text-red-900">Причина закрытия</th>
-                  <th class="px-3 py-2 text-right font-semibold text-red-900">Клиентов ↕</th>
-                  <th class="px-3 py-2 text-right font-semibold text-red-900">Сделок ↕</th>
-                  <th class="px-3 py-2 text-right font-semibold text-red-900">Бюджет ↕</th>
-                  <th class="px-3 py-2 text-right font-semibold text-red-900">Доля отказов ↕</th>
-                </tr></thead>
-                <tbody id="source-closed-table-body" class="divide-y divide-gray-100"></tbody>
-              </table>
-            </div>
+        <div id="src-h4-block" class="hidden bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+          <h3 class="text-lg font-bold text-indigo-700 mb-2">🎯 Иерархия 4: Что из этого вышло</h3>
+          <p class="text-xs text-gray-500 mb-4">Этап сделки (сверху) → Источник (внутри этапа) → Причина закрытия. Видно, на каком этапе отваливается каждая группа источников.</p>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-200"><tr>
+                <th class="px-3 py-2 text-left font-semibold text-gray-600">Этап / Источник / Причина</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Сделок</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Выручка</th>
+                <th class="px-3 py-2 text-right font-semibold text-gray-600">Конверсия</th>
+              </tr></thead>
+              <tbody id="h4-body"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -608,6 +588,7 @@
           </div>
         </div>
       </div>
+
     </div>
   </div>
 
@@ -647,16 +628,16 @@
     let statusFilters = { new: true, lost: true, stay: true };
     let compareGroupOpen = { new: true, lost: true, stay: true };
     let compareData = { abc: [], bc: [], funnel: [] };
-    let sourceBcOpen = false;
-    let sourceClosedOpen = false;
-    let sourceBcGroupOpen = {};
-    let sourceBcClientOpen = {};
-    let sourceClosedReasonOpen = {};
-    let sourceClosedClientOpen = {};
     let regionBcOpen = false;
     let regionClosedOpen = false;
     let productBcOpen = false;
     let productClosedOpen = false;
+
+    // Иерархии источников
+    let currentSourceView = 'h1';
+    let h1Open = {};
+    let h2Open = {};
+    let h4Open = {};
 
     fetch(APPS_SCRIPT_URL + '?action=getData')
       .then(r => r.json())
@@ -668,7 +649,6 @@
           document.getElementById('info-line').textContent = `✅ Лист: "${data.detectedSheet}" · Колонка типа: "${data.detectedTypeColumn}" (B2B: ${data.typeMatches}) · Сделок: ${RAW_DEALS.length} · Годы: ${FILTERS.years.join(', ')}`;
           initMultiselects();
           initCompareSelects();
-          initSourceSelect();
           initRegionSelect();
           initProductSelect();
           document.getElementById('loading').classList.add('hidden');
@@ -760,14 +740,6 @@
       });
     }
 
-    function initSourceSelect(){
-      const select=document.getElementById('source-select');
-      select.innerHTML='<option value="">Все источники</option>';
-      (FILTERS.sources||[]).forEach(s=>{
-        select.innerHTML+=`<option value="${s}">${s}</option>`;
-      });
-    }
-
     function initRegionSelect(){
       const select=document.getElementById('region-select');
       select.innerHTML='<option value="">Все регионы</option>';
@@ -797,36 +769,21 @@
       runCompare();
     }
 
-    function toggleSourceBc(){
-      sourceBcOpen = !sourceBcOpen;
-      document.getElementById('source-bc-content').classList.toggle('hidden', !sourceBcOpen);
-      document.getElementById('source-bc-toggle-text').textContent = sourceBcOpen ? 'Свернуть' : 'Развернуть';
-    }
-
-    function toggleSourceClosed(){
-      sourceClosedOpen = !sourceClosedOpen;
-      document.getElementById('source-closed-content').classList.toggle('hidden', !sourceClosedOpen);
-      document.getElementById('source-closed-toggle-text').textContent = sourceClosedOpen ? 'Свернуть' : 'Развернуть';
-    }
-
     function toggleRegionBc(){
       regionBcOpen = !regionBcOpen;
       document.getElementById('region-bc-content').classList.toggle('hidden', !regionBcOpen);
       document.getElementById('region-bc-toggle-text').textContent = regionBcOpen ? 'Свернуть' : 'Развернуть';
     }
-
     function toggleRegionClosed(){
       regionClosedOpen = !regionClosedOpen;
       document.getElementById('region-closed-content').classList.toggle('hidden', !regionClosedOpen);
       document.getElementById('region-closed-toggle-text').textContent = regionClosedOpen ? 'Свернуть' : 'Развернуть';
     }
-
     function toggleProductBc(){
       productBcOpen = !productBcOpen;
       document.getElementById('product-bc-content').classList.toggle('hidden', !productBcOpen);
       document.getElementById('product-bc-toggle-text').textContent = productBcOpen ? 'Свернуть' : 'Развернуть';
     }
-
     function toggleProductClosed(){
       productClosedOpen = !productClosedOpen;
       document.getElementById('product-closed-content').classList.toggle('hidden', !productClosedOpen);
@@ -889,7 +846,7 @@
       document.getElementById('filter-count').textContent=activeCount>0?`Активных фильтров: ${activeCount}`:'';
       resetExpandState();
       renderAll();
-      if(currentTab==='sources') renderSourceAnalysis();
+      if(currentTab==='sources') renderActiveHierarchy();
       if(currentTab==='regions') renderRegionAnalysis();
       if(currentTab==='products') renderProductAnalysis();
     }
@@ -1278,234 +1235,286 @@
       }
     }
 
-    // ===== ВКЛАДКА ИСТОЧНИКИ =====
-    function renderSourceAnalysis(){
-      const selectedSource = document.getElementById('source-select').value;
-      const sourceDeals = selectedSource ? filteredDeals.filter(d=>d.source===selectedSource) : filteredDeals;
-      
-      const totalLeads=sourceDeals.length;
-      const successDeals=sourceDeals.filter(isWon);
-      const revSuccess=successDeals.reduce((s,d)=>s+d.amount,0);
-      const conv=totalLeads>0?((successDeals.length/totalLeads)*100).toFixed(1):'0.0';
-      const avgCheck=successDeals.length>0?(revSuccess/successDeals.length):0;
-      const avgBudgetAll=totalLeads>0?(revSuccess/totalLeads):0;
-      const lostDeals=sourceDeals.filter(isLost);
-      const avgBudgetLost=lostDeals.length>0?(lostDeals.reduce((s,d)=>s+d.amount,0)/lostDeals.length):0;
-
-      const dates=sourceDeals.map(d=>d.created).filter(Boolean);
-      let periodDays=30, periodWeeks=4.33, periodMonths=1;
-      let periodLabel='последний месяц';
-      if(dates.length>=2){
-        const min=Math.min(...dates), max=Math.max(...dates);
-        periodDays=Math.max(1, Math.ceil((max-min)/86400000)+1);
-        periodWeeks=periodDays/7;
-        periodMonths=periodDays/30;
-        periodLabel=`${periodDays} дн. (${fmtPeriod(periodDays)})`;
-      } else if(dates.length===1){
-        periodDays=1; periodWeeks=1/7; periodMonths=1/30;
-        periodLabel='1 день';
-      }
-      document.getElementById('source-period-info').textContent=`(${periodLabel}${selectedSource?' · '+selectedSource:''})`;
-
-      const tbody=document.getElementById('source-period-table-body');
-      tbody.innerHTML='';
-      const rows=[
-        {label:'Всего лидов', values:[totalLeads/periodMonths, totalLeads/periodWeeks, totalLeads/periodDays], fmt:v=>Math.round(v).toLocaleString('ru-RU')},
-        {label:'Выручка успешных', values:[revSuccess/periodMonths, revSuccess/periodWeeks, revSuccess/periodDays], fmt:v=>fmtMoney(v)},
-        {label:'Всего успешных сделок', values:[successDeals.length/periodMonths, successDeals.length/periodWeeks, successDeals.length/periodDays], fmt:v=>Math.round(v).toLocaleString('ru-RU')},
-        {label:'Конверсия', values:[conv+'%', conv+'%', conv+'%'], fmt:v=>v, isStatic:true},
-        {label:'Средний чек (по успешным)', values:[avgCheck, avgCheck, avgCheck], fmt:v=>fmtMoney(v), isStatic:true},
-        {label:'Средний бюджет (по всем лидам)', values:[avgBudgetAll, avgBudgetAll, avgBudgetAll], fmt:v=>fmtMoney(v), isStatic:true},
-        {label:'Средний бюджет по неуспешным', values:[avgBudgetLost, avgBudgetLost, avgBudgetLost], fmt:v=>fmtMoney(v), isStatic:true}
-      ];
-      rows.forEach(r=>{
-        const tr=document.createElement('tr');
-        tr.className=r.isStatic?'period-cell':'';
-        tr.innerHTML=`
-          <td class="px-3 py-2 font-medium text-gray-700">${r.label}</td>
-          <td class="px-3 py-2 text-right font-semibold text-gray-900">${r.fmt(r.values[0])}</td>
-          <td class="px-3 py-2 text-right font-semibold text-gray-900">${r.fmt(r.values[1])}</td>
-          <td class="px-3 py-2 text-right font-semibold text-gray-900">${r.fmt(r.values[2])}</td>`;
-        tbody.appendChild(tr);
-      });
-
-      renderSourceBudgetCorridors(sourceDeals);
-      renderSourceClosed(sourceDeals);
+    // ===== ИЕРАРХИИ ИСТОЧНИКОВ =====
+    function setSourceView(view) {
+      currentSourceView = view;
+      document.getElementById('src-h1').classList.toggle('active', view==='h1');
+      document.getElementById('src-h2').classList.toggle('active', view==='h2');
+      document.getElementById('src-h4').classList.toggle('active', view==='h4');
+      document.getElementById('src-h1-block').classList.toggle('hidden', view!=='h1');
+      document.getElementById('src-h2-block').classList.toggle('hidden', view!=='h2');
+      document.getElementById('src-h4-block').classList.toggle('hidden', view!=='h4');
+      renderActiveHierarchy();
     }
 
-    function renderSourceBudgetCorridors(deals){
-      const corridors=[
-        {name:'до 100 тыс',min:0,max:100000},{name:'100 – 500 тыс',min:100000,max:500000},
-        {name:'500 тыс – 1 млн',min:500000,max:1000000},{name:'более 1 млн',min:1000000,max:Infinity}
-      ];
-      const clientTotalLTV={};
-      deals.forEach(d=>{if(!clientTotalLTV[d.client])clientTotalLTV[d.client]=0;if(isWon(d))clientTotalLTV[d.client]+=d.amount;});
-      const tbody=document.getElementById('source-bc-table-body');tbody.innerHTML='';
-      corridors.forEach(corridor=>{
-        const dealsInCorridor=deals.filter(d=>d.amount>=corridor.min&&d.amount<corridor.max);
-        const clientMap={};
-        dealsInCorridor.forEach(d=>{
-          if(!clientMap[d.client])clientMap[d.client]={client:d.client,deals:0,budget:0,success:0,successRevenue:0,dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[],closedDates:[]};
-          clientMap[d.client].deals+=1;
-          clientMap[d.client].budget+=d.amount;
-          clientMap[d.client].dealsList.push(d);
-          if(isWon(d)){
-            clientMap[d.client].success+=1;
-            clientMap[d.client].successRevenue+=d.amount;
-            if(d.created&&d.closed){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[d.client].cycleTimes.push(cy);}
-          }
-          if(d.created&&d.changed&&baseStage(d)!=='Новый'&&baseStage(d)!=='Неразобранное'){const h=(d.changed-d.created)/3600000;if(h>=0&&h<720)clientMap[d.client].responseTimes.push(h);}
-          if((isWon(d)||isLost(d))&&d.closed)clientMap[d.client].closedDates.push(d.closed);
-        });
-        Object.values(clientMap).forEach(c=>{
-          const dates=c.closedDates.sort((a,b)=>a-b);
-          for(let i=1;i<dates.length;i++){const g=(dates[i]-dates[i-1])/86400000;if(g>=0)c.dealGaps.push(g);}
-        });
-        const clients=Object.values(clientMap).map(c=>({
-          ...c,
-          avgCheck:c.success>0?(c.successRevenue/c.success):0,
-          avgResp:c.responseTimes.length?(c.responseTimes.reduce((a,b)=>a+b,0)/c.responseTimes.length).toFixed(1):'N/A',
-          avgCyc:c.cycleTimes.length?(c.cycleTimes.reduce((a,b)=>a+b,0)/c.cycleTimes.length).toFixed(1):'N/A',
-          avgGap:c.dealGaps.length?(c.dealGaps.reduce((a,b)=>a+b,0)/c.dealGaps.length).toFixed(1):'N/A'
-        }));
-        if(!clients.length){
-          const tr=document.createElement('tr');tr.className='bg-gray-50';
-          tr.innerHTML=`<td class="px-2 py-2 font-semibold text-gray-700" colspan="11">${corridor.name} — нет сделок</td>`;
-          tbody.appendChild(tr);return;
-        }
-        const tDeals=clients.reduce((s,c)=>s+c.deals,0);
-        const tBudget=clients.reduce((s,c)=>s+c.budget,0);
-        const tSuccess=clients.reduce((s,c)=>s+c.success,0);
-        const tSuccessRev=clients.reduce((s,c)=>s+c.successRevenue,0);
-        const tLtv=clients.reduce((s,c)=>s+(clientTotalLTV[c.client]||0),0);
-        const tConv=tDeals>0?((tSuccess/tDeals)*100).toFixed(1):'0.0';
-        const tAvgCheck=tSuccess>0?(tSuccessRev/tSuccess):0;
-        const isOpen=sourceBcGroupOpen[corridor.name];
-        const trG=document.createElement('tr');
-        trG.className='clickable bg-indigo-50 border-b';
-        trG.innerHTML=`
-          <td class="px-2 py-3 font-bold text-gray-800"><span class="expand-icon ${isOpen?'open':''}">▶</span>${corridor.name}</td>
-          <td class="px-2 py-3 font-bold text-gray-800">${clients.length} кли.</td>
-          <td class="px-2 py-3 text-right font-bold text-gray-800">${tDeals}</td>
-          <td class="px-2 py-3 text-right font-bold text-gray-800">${fmtMoney(tBudget)}</td>
-          <td class="px-2 py-3 text-right font-bold text-gray-800">${fmtMoney(tLtv)}</td>
-          <td class="px-2 py-3 text-right font-bold text-gray-800">${tSuccess}</td>
-          <td class="px-2 py-3 text-right font-bold text-indigo-700">${tConv}%</td>
-          <td class="px-2 py-3 text-right font-bold text-green-700">${fmtMoney(tAvgCheck)}</td>
-          <td class="px-2 py-3"></td><td class="px-2 py-3"></td><td class="px-2 py-3"></td>`;
-        trG.onclick=()=>{sourceBcGroupOpen[corridor.name]=!sourceBcGroupOpen[corridor.name];renderSourceBudgetCorridors(deals);};
-        tbody.appendChild(trG);
-        if(isOpen){
-          const sorted=[...clients].sort((a,b)=>{
-            let va=a[currentSortKey],vb=b[currentSortKey];
-            if(typeof va==='string'&&va.includes('%')){va=parseFloat(va);vb=parseFloat(vb);}
-            else{va=parseFloat(va)||0;vb=parseFloat(vb)||0;}
-            if(va<vb)return -1*sortDirection;if(va>vb)return 1*sortDirection;return 0;
-          });
-          sorted.forEach((r,idx)=>{
-            const ltv=clientTotalLTV[r.client]||0;
-            const conv=r.deals>0?((r.success/r.deals)*100).toFixed(1)+'%':'0%';
-            const isExp=sourceBcClientOpen[r.client];
-            const tr=document.createElement('tr');tr.className='clickable border-b hover:bg-white/60';
-            tr.innerHTML=`
-              <td class="px-2 py-2 font-semibold text-gray-700">${idx===0?corridor.name:''}</td>
-              <td class="px-2 py-2 font-medium text-gray-900 pl-4"><span class="expand-icon ${isExp?'open':''}">▶</span>${r.client}</td>
-              <td class="px-2 py-2 text-right text-gray-600">${r.deals}</td>
-              <td class="px-2 py-2 text-right text-gray-700">${fmtMoney(r.budget)}</td>
-              <td class="px-2 py-2 text-right text-gray-700">${fmtMoney(ltv)}</td>
-              <td class="px-2 py-2 text-right text-gray-600">${r.success}</td>
-              <td class="px-2 py-2 text-right text-gray-600">${conv}</td>
-              <td class="px-2 py-2 text-right font-bold text-green-700">${fmtMoney(r.avgCheck)}</td>
-              <td class="px-2 py-2 text-right text-gray-600">${r.avgResp}</td>
-              <td class="px-2 py-2 text-right text-gray-600">${r.avgCyc}</td>
-              <td class="px-2 py-2 text-right text-gray-600">${r.avgGap}</td>`;
-            tr.onclick=(e)=>{e.stopPropagation();sourceBcClientOpen[r.client]=!sourceBcClientOpen[r.client];renderSourceBudgetCorridors(deals);};
-            tbody.appendChild(tr);
-            if(isExp)renderDealRows(r.dealsList,tbody,11);
+    function renderActiveHierarchy() {
+      if (currentSourceView==='h1') renderHierarchy1();
+      else if (currentSourceView==='h2') renderHierarchy2();
+      else if (currentSourceView==='h4') renderHierarchy4();
+    }
+
+    function utmSourceToGroup(utmSource) {
+      const map = {
+        'yandex':'Реклама','google':'Реклама',
+        'instagram':'Соцсети и контент-площадки','telegram':'Соцсети и контент-площадки','vk':'Соцсети и контент-площадки',
+        'сайт':'Сайт','выставка':'Выставка и мероприятия'
+      };
+      const s = String(utmSource||'').trim().toLowerCase();
+      return map[s] || 'Не определено';
+    }
+
+    function renderHierarchy1() {
+      const deals = filteredDeals;
+      const tbody = document.getElementById('h1-body');
+      tbody.innerHTML = '';
+      const bySourceGroup = {};
+      deals.forEach(d => {
+        const sg = d.sourceGroup || 'Не указан';
+        if (!bySourceGroup[sg]) bySourceGroup[sg] = {deals:0,won:0,revenue:0,byContactType:{}};
+        bySourceGroup[sg].deals++;
+        if (isWon(d)) { bySourceGroup[sg].won++; bySourceGroup[sg].revenue += d.amount; }
+        const ct = d.contactType || 'Не указан';
+        if (!bySourceGroup[sg].byContactType[ct]) bySourceGroup[sg].byContactType[ct] = {deals:0,won:0,revenue:0,byUtm:{}};
+        bySourceGroup[sg].byContactType[ct].deals++;
+        if (isWon(d)) { bySourceGroup[sg].byContactType[ct].won++; bySourceGroup[sg].byContactType[ct].revenue += d.amount; }
+        const umg = d.utmMediumGroup || 'Не размечено';
+        if (!bySourceGroup[sg].byContactType[ct].byUtm[umg]) bySourceGroup[sg].byContactType[ct].byUtm[umg] = {deals:0,won:0,revenue:0};
+        bySourceGroup[sg].byContactType[ct].byUtm[umg].deals++;
+        if (isWon(d)) { bySourceGroup[sg].byContactType[ct].byUtm[umg].won++; bySourceGroup[sg].byContactType[ct].byUtm[umg].revenue += d.amount; }
+      });
+      Object.keys(bySourceGroup).sort().forEach(sg => {
+        const S = bySourceGroup[sg];
+        const conv = S.deals>0 ? ((S.won/S.deals)*100).toFixed(1)+'%' : '0%';
+        const open1 = h1Open[sg];
+        const tr1 = document.createElement('tr');
+        tr1.className = 'clickable bg-indigo-50 border-b';
+        tr1.innerHTML = `
+          <td class="px-3 py-2 font-bold text-indigo-900"><span class="expand-icon ${open1?'open':''}">▶</span>📌 ${sg}</td>
+          <td class="px-3 py-2 text-right font-bold">${S.deals}</td>
+          <td class="px-3 py-2 text-right font-bold text-green-700">${S.won}</td>
+          <td class="px-3 py-2 text-right font-bold text-green-700">${fmtMoney(S.revenue)}</td>
+          <td class="px-3 py-2 text-right font-bold text-indigo-700">${conv}</td>`;
+        tr1.onclick = () => { h1Open[sg]=!h1Open[sg]; renderHierarchy1(); };
+        tbody.appendChild(tr1);
+        if (open1) {
+          Object.keys(S.byContactType).sort().forEach(ct => {
+            const C = S.byContactType[ct];
+            const convC = C.deals>0 ? ((C.won/C.deals)*100).toFixed(1)+'%' : '0%';
+            const keyC = sg+'|'+ct;
+            const openC = h1Open[keyC];
+            const tr2 = document.createElement('tr');
+            tr2.className = 'clickable bg-blue-50 border-b';
+            tr2.innerHTML = `
+              <td class="px-3 py-2 pl-8 font-semibold text-blue-900"><span class="expand-icon ${openC?'open':''}">▶</span>→ ${ct}</td>
+              <td class="px-3 py-2 text-right">${C.deals}</td>
+              <td class="px-3 py-2 text-right text-green-700">${C.won}</td>
+              <td class="px-3 py-2 text-right text-green-700">${fmtMoney(C.revenue)}</td>
+              <td class="px-3 py-2 text-right text-indigo-700">${convC}</td>`;
+            tr2.onclick = (e) => { e.stopPropagation(); h1Open[keyC]=!h1Open[keyC]; renderHierarchy1(); };
+            tbody.appendChild(tr2);
+            if (openC) {
+              Object.keys(C.byUtm).sort().forEach(umg => {
+                const U = C.byUtm[umg];
+                const convU = U.deals>0 ? ((U.won/U.deals)*100).toFixed(1)+'%' : '0%';
+                const tr3 = document.createElement('tr');
+                tr3.className = 'bg-gray-50 border-b';
+                tr3.innerHTML = `
+                  <td class="px-3 py-2 pl-16 text-gray-700">↳ ${umg}</td>
+                  <td class="px-3 py-2 text-right text-gray-600">${U.deals}</td>
+                  <td class="px-3 py-2 text-right text-green-700">${U.won}</td>
+                  <td class="px-3 py-2 text-right text-green-700">${fmtMoney(U.revenue)}</td>
+                  <td class="px-3 py-2 text-right text-indigo-700">${convU}</td>`;
+                tbody.appendChild(tr3);
+              });
+            }
           });
         }
       });
     }
 
-    function renderSourceClosed(deals){
-      const closedDeals=deals.filter(isLost);
-      const total=closedDeals.length;
-      const budget=closedDeals.reduce((s,d)=>s+d.amount,0);
-      const totalLeads=deals.length;
-      const share=totalLeads>0?((total/totalLeads)*100).toFixed(1):'0.0';
-      document.getElementById('source-closed-summary').innerHTML=`
-        <div class="bg-red-50 p-3 rounded-lg"><p class="text-xs text-gray-500">Всего закрытых (отказов)</p><p class="text-2xl font-bold text-red-700">${total}</p></div>
-        <div class="bg-red-50 p-3 rounded-lg"><p class="text-xs text-gray-500">Потерянный бюджет</p><p class="text-2xl font-bold text-red-700">${fmtMoney(budget)}</p></div>
-        <div class="bg-red-50 p-3 rounded-lg"><p class="text-xs text-gray-500">Доля отказов от всех лидов</p><p class="text-2xl font-bold text-red-700">${share}%</p></div>`;
-      const tbody=document.getElementById('source-closed-table-body');tbody.innerHTML='';
-      if(!total){tbody.innerHTML='<tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">Нет закрытых сделок за период</td></tr>';return;}
-      const reasonMap={};
-      closedDeals.forEach(d=>{
-        const r=reasonOf(d)||'Не указана';
-        if(!reasonMap[r])reasonMap[r]={reason:r,deals:0,budget:0,clients:{}};
-        reasonMap[r].deals+=1;reasonMap[r].budget+=d.amount;
-        if(!reasonMap[r].clients[d.client])reasonMap[r].clients[d.client]={client:d.client,count:0,budget:0,dealsList:[]};
-        reasonMap[r].clients[d.client].count+=1;
-        reasonMap[r].clients[d.client].budget+=d.amount;
-        reasonMap[r].clients[d.client].dealsList.push(d);
+    function renderHierarchy2() {
+      const deals = filteredDeals;
+      const tbody = document.getElementById('h2-body');
+      tbody.innerHTML = '';
+      const byCampaign = {};
+      deals.forEach(d => {
+        const camp = d.utmCampaign || '(без кампании)';
+        if (!byCampaign[camp]) byCampaign[camp] = {deals:0,won:0,revenue:0,bySource:{}};
+        byCampaign[camp].deals++;
+        if (isWon(d)) { byCampaign[camp].won++; byCampaign[camp].revenue += d.amount; }
+        const us = d.utmSource || '(без source)';
+        if (!byCampaign[camp].bySource[us]) byCampaign[camp].bySource[us] = {deals:0,won:0,revenue:0,byMedium:{}, group: utmSourceToGroup(us)};
+        byCampaign[camp].bySource[us].deals++;
+        if (isWon(d)) { byCampaign[camp].bySource[us].won++; byCampaign[camp].bySource[us].revenue += d.amount; }
+        const umg = d.utmMediumGroup || 'Не размечено';
+        if (!byCampaign[camp].bySource[us].byMedium[umg]) byCampaign[camp].bySource[us].byMedium[umg] = {deals:0,won:0,revenue:0,byContent:{}};
+        byCampaign[camp].bySource[us].byMedium[umg].deals++;
+        if (isWon(d)) { byCampaign[camp].bySource[us].byMedium[umg].won++; byCampaign[camp].bySource[us].byMedium[umg].revenue += d.amount; }
+        const content = d.utmContent || d.utmTerm || '';
+        if (content) {
+          if (!byCampaign[camp].bySource[us].byMedium[umg].byContent[content]) byCampaign[camp].bySource[us].byMedium[umg].byContent[content] = {deals:0,won:0,revenue:0};
+          byCampaign[camp].bySource[us].byMedium[umg].byContent[content].deals++;
+          if (isWon(d)) { byCampaign[camp].bySource[us].byMedium[umg].byContent[content].won++; byCampaign[camp].bySource[us].byMedium[umg].byContent[content].revenue += d.amount; }
+        }
       });
-      let reasons=Object.values(reasonMap).map(r=>({...r,clientCount:Object.keys(r.clients).length,clients:Object.values(r.clients),share:(r.deals/total*100).toFixed(1)}));
-      reasons.sort((a,b)=>b.deals-a.deals);
-      reasons.slice(0,CL_LIMIT).forEach(rr=>{
-        const isOpen=sourceClosedReasonOpen[rr.reason];
-        const trG=document.createElement('tr');
-        trG.className='clickable group-err border-b';
-        trG.innerHTML=`
-          <td class="px-3 py-3 font-bold text-red-900"><span class="expand-icon ${isOpen?'open':''}">▶</span>${rr.reason}</td>
-          <td class="px-3 py-3 text-right font-bold text-gray-800">${rr.clientCount}</td>
-          <td class="px-3 py-3 text-right font-bold text-gray-800">${rr.deals}</td>
-          <td class="px-3 py-3 text-right font-bold text-gray-800">${fmtMoney(rr.budget)}</td>
-          <td class="px-3 py-3 text-right font-bold text-red-700">${rr.share}%</td>`;
-        trG.onclick=()=>{sourceClosedReasonOpen[rr.reason]=!sourceClosedReasonOpen[rr.reason];renderSourceClosed(deals);};
-        tbody.appendChild(trG);
-        if(isOpen){
-          const sortedClients=[...rr.clients].sort((a,b)=>b.count-a.count);
-          sortedClients.forEach(c=>{
-            const isExp=sourceClosedClientOpen[c.client];
-            const tr=document.createElement('tr');tr.className='clickable border-b hover:bg-white/60';
-            tr.innerHTML=`
-              <td class="px-3 py-2 font-medium text-gray-900 pl-8"><span class="expand-icon ${isExp?'open':''}">▶</span>${c.client}</td>
-              <td class="px-3 py-2 text-right text-gray-500">—</td>
-              <td class="px-3 py-2 text-right text-gray-600">${c.count}</td>
-              <td class="px-3 py-2 text-right text-gray-700">${fmtMoney(c.budget)}</td>
-              <td class="px-3 py-2 text-right text-gray-500">—</td>`;
-            tr.onclick=(e)=>{e.stopPropagation();sourceClosedClientOpen[c.client]=!sourceClosedClientOpen[c.client];renderSourceClosed(deals);};
-            tbody.appendChild(tr);
-            if(isExp)renderDealRows(c.dealsList,tbody,5);
+      Object.keys(byCampaign).sort().forEach(camp => {
+        const C = byCampaign[camp];
+        const conv = C.deals>0 ? ((C.won/C.deals)*100).toFixed(1)+'%' : '0%';
+        const open1 = h2Open[camp];
+        const tr1 = document.createElement('tr');
+        tr1.className = 'clickable bg-indigo-50 border-b';
+        tr1.innerHTML = `
+          <td class="px-3 py-2 font-bold text-indigo-900"><span class="expand-icon ${open1?'open':''}">▶</span>🎯 ${camp}</td>
+          <td class="px-3 py-2 text-right font-bold">${C.deals}</td>
+          <td class="px-3 py-2 text-right font-bold text-green-700">${C.won}</td>
+          <td class="px-3 py-2 text-right font-bold text-green-700">${fmtMoney(C.revenue)}</td>
+          <td class="px-3 py-2 text-right font-bold text-indigo-700">${conv}</td>`;
+        tr1.onclick = () => { h2Open[camp]=!h2Open[camp]; renderHierarchy2(); };
+        tbody.appendChild(tr1);
+        if (open1) {
+          Object.keys(C.bySource).sort().forEach(us => {
+            const U = C.bySource[us];
+            const convU = U.deals>0 ? ((U.won/U.deals)*100).toFixed(1)+'%' : '0%';
+            const keyU = camp+'|'+us;
+            const openU = h2Open[keyU];
+            const tr2 = document.createElement('tr');
+            tr2.className = 'clickable bg-blue-50 border-b';
+            tr2.innerHTML = `
+              <td class="px-3 py-2 pl-8 font-semibold text-blue-900"><span class="expand-icon ${openU?'open':''}">▶</span>→ ${us} <span class="text-xs text-gray-500">(${U.group})</span></td>
+              <td class="px-3 py-2 text-right">${U.deals}</td>
+              <td class="px-3 py-2 text-right text-green-700">${U.won}</td>
+              <td class="px-3 py-2 text-right text-green-700">${fmtMoney(U.revenue)}</td>
+              <td class="px-3 py-2 text-right text-indigo-700">${convU}</td>`;
+            tr2.onclick = (e) => { e.stopPropagation(); h2Open[keyU]=!h2Open[keyU]; renderHierarchy2(); };
+            tbody.appendChild(tr2);
+            if (openU) {
+              Object.keys(U.byMedium).sort().forEach(umg => {
+                const M = U.byMedium[umg];
+                const convM = M.deals>0 ? ((M.won/M.deals)*100).toFixed(1)+'%' : '0%';
+                const keyM = keyU+'|'+umg;
+                const openM = h2Open[keyM];
+                const tr3 = document.createElement('tr');
+                tr3.className = 'clickable bg-gray-100 border-b';
+                tr3.innerHTML = `
+                  <td class="px-3 py-2 pl-16 font-semibold text-gray-800"><span class="expand-icon ${openM?'open':''}">▶</span>↳ ${umg}</td>
+                  <td class="px-3 py-2 text-right">${M.deals}</td>
+                  <td class="px-3 py-2 text-right text-green-700">${M.won}</td>
+                  <td class="px-3 py-2 text-right text-green-700">${fmtMoney(M.revenue)}</td>
+                  <td class="px-3 py-2 text-right text-indigo-700">${convM}</td>`;
+                tr3.onclick = (e) => { e.stopPropagation(); h2Open[keyM]=!h2Open[keyM]; renderHierarchy2(); };
+                tbody.appendChild(tr3);
+                if (openM) {
+                  Object.keys(M.byContent).sort().forEach(content => {
+                    const X = M.byContent[content];
+                    const convX = X.deals>0 ? ((X.won/X.deals)*100).toFixed(1)+'%' : '0%';
+                    const tr4 = document.createElement('tr');
+                    tr4.className = 'bg-gray-50 border-b';
+                    tr4.innerHTML = `
+                      <td class="px-3 py-2 pl-24 text-gray-600 text-xs">↳↳ ${content}</td>
+                      <td class="px-3 py-2 text-right text-gray-600">${X.deals}</td>
+                      <td class="px-3 py-2 text-right text-green-700">${X.won}</td>
+                      <td class="px-3 py-2 text-right text-green-700">${fmtMoney(X.revenue)}</td>
+                      <td class="px-3 py-2 text-right text-indigo-700">${convX}</td>`;
+                    tbody.appendChild(tr4);
+                  });
+                }
+              });
+            }
           });
         }
       });
     }
 
-    // ===== ВКЛАДКА РЕГИОНЫ =====
+    function renderHierarchy4() {
+      const deals = filteredDeals;
+      const tbody = document.getElementById('h4-body');
+      tbody.innerHTML = '';
+      const STAGES = ['Неразобранное','Новый','В работе','Квалифицирован','Встреча назначена','Встреча проведена','ТЗ на просчет получено','КП отправлено','счет/договор отправлен','Заказ','Оплачен полностью','Обратная связь','Успешно реализовано','Закрыто и не реализовано'];
+      const byStage = {};
+      STAGES.forEach(s => { byStage[s] = {deals:0,won:0,revenue:0,bySource:{}}; });
+      deals.forEach(d => {
+        const stage = d.stage;
+        if (!byStage[stage]) byStage[stage] = {deals:0,won:0,revenue:0,bySource:{}};
+        byStage[stage].deals++;
+        if (isWon(d)) { byStage[stage].won++; byStage[stage].revenue += d.amount; }
+        const sg = d.sourceGroup || 'Не указан';
+        if (!byStage[stage].bySource[sg]) byStage[stage].bySource[sg] = {deals:0,won:0,revenue:0,byReason:{}};
+        byStage[stage].bySource[sg].deals++;
+        if (isWon(d)) { byStage[stage].bySource[sg].won++; byStage[stage].bySource[sg].revenue += d.amount; }
+        if (isWon(d) || isLost(d)) {
+          const reason = isWon(d) ? 'Успешно' : (reasonOf(d) || 'Не указана');
+          if (!byStage[stage].bySource[sg].byReason[reason]) byStage[stage].bySource[sg].byReason[reason] = {deals:0,revenue:0};
+          byStage[stage].bySource[sg].byReason[reason].deals++;
+          if (isWon(d)) byStage[stage].bySource[sg].byReason[reason].revenue += d.amount;
+        }
+      });
+      STAGES.forEach(stage => {
+        const S = byStage[stage];
+        if (S.deals === 0) return;
+        const open1 = h4Open[stage];
+        const tr1 = document.createElement('tr');
+        tr1.className = 'clickable bg-indigo-50 border-b';
+        tr1.innerHTML = `
+          <td class="px-3 py-2 font-bold text-indigo-900"><span class="expand-icon ${open1?'open':''}">▶</span>📍 ${stage}</td>
+          <td class="px-3 py-2 text-right font-bold">${S.deals}</td>
+          <td class="px-3 py-2 text-right font-bold text-green-700">${fmtMoney(S.revenue)}</td>
+          <td class="px-3 py-2 text-right font-bold text-gray-500">—</td>`;
+        tr1.onclick = () => { h4Open[stage]=!h4Open[stage]; renderHierarchy4(); };
+        tbody.appendChild(tr1);
+        if (open1) {
+          Object.keys(S.bySource).sort().forEach(sg => {
+            const G = S.bySource[sg];
+            const conv = G.deals>0 ? ((G.won/G.deals)*100).toFixed(1)+'%' : '0%';
+            const keyG = stage+'|'+sg;
+            const openG = h4Open[keyG];
+            const tr2 = document.createElement('tr');
+            tr2.className = 'clickable bg-blue-50 border-b';
+            tr2.innerHTML = `
+              <td class="px-3 py-2 pl-8 font-semibold text-blue-900"><span class="expand-icon ${openG?'open':''}">▶</span>→ ${sg}</td>
+              <td class="px-3 py-2 text-right">${G.deals}</td>
+              <td class="px-3 py-2 text-right text-green-700">${fmtMoney(G.revenue)}</td>
+              <td class="px-3 py-2 text-right text-indigo-700">${conv}</td>`;
+            tr2.onclick = (e) => { e.stopPropagation(); h4Open[keyG]=!h4Open[keyG]; renderHierarchy4(); };
+            tbody.appendChild(tr2);
+            if (openG) {
+              Object.keys(G.byReason).sort().forEach(reason => {
+                const R = G.byReason[reason];
+                const tr3 = document.createElement('tr');
+                tr3.className = 'bg-gray-50 border-b';
+                const cls = reason==='Успешно' ? 'text-green-700' : 'text-red-700';
+                tr3.innerHTML = `
+                  <td class="px-3 py-2 pl-16 text-gray-600">↳ ${reason}</td>
+                  <td class="px-3 py-2 text-right text-gray-600">${R.deals}</td>
+                  <td class="px-3 py-2 text-right ${cls}">${fmtMoney(R.revenue)}</td>
+                  <td class="px-3 py-2 text-right text-gray-500">—</td>`;
+                tbody.appendChild(tr3);
+              });
+            }
+          });
+        }
+      });
+    }
+
+    // ===== РЕГИОНЫ =====
     function renderRegionAnalysis(){
       const selectedRegion = document.getElementById('region-select').value;
       const regionDeals = selectedRegion ? filteredDeals.filter(d=>d.region===selectedRegion) : filteredDeals;
-      
       const totalDeals=regionDeals.length;
       const successDeals=regionDeals.filter(isWon);
       const revSuccess=successDeals.reduce((s,d)=>s+d.amount,0);
       const conv=totalDeals>0?((successDeals.length/totalDeals)*100).toFixed(1):'0.0';
       const avgCheck=successDeals.length>0?(revSuccess/successDeals.length):0;
-      
       const clientDealCount={};
       regionDeals.forEach(d=>{clientDealCount[d.client]=(clientDealCount[d.client]||0)+1;});
       const repeatClients=Object.values(clientDealCount).filter(c=>c>1).length;
       const newClients=Object.values(clientDealCount).filter(c=>c===1).length;
       const repeatText=`Повторных: ${repeatClients}, Новых: ${newClients}`;
-      
       document.getElementById('region-period-info').textContent=`(${totalDeals} сделок${selectedRegion?' · '+selectedRegion:''})`;
       document.getElementById('region-total-deals').textContent=totalDeals;
       document.getElementById('region-conv').textContent=conv+'%';
       document.getElementById('region-revenue').textContent=fmtMoney(revSuccess);
       document.getElementById('region-avg-check').textContent=fmtMoney(avgCheck);
       document.getElementById('region-repeat').textContent=repeatText;
-      
       renderRegionBudgetCorridors(regionDeals);
       renderRegionAbc(regionDeals);
       renderRegionClosed(regionDeals);
@@ -1594,30 +1603,26 @@
       });
     }
 
-    // ===== ВКЛАДКА ТОВАРЫ И УСЛУГИ =====
+    // ===== ТОВАРЫ И УСЛУГИ =====
     function renderProductAnalysis(){
       const selectedProduct = document.getElementById('product-select').value;
       const productDeals = selectedProduct ? filteredDeals.filter(d=>d.product===selectedProduct) : filteredDeals;
-      
       const totalDeals=productDeals.length;
       const successDeals=productDeals.filter(isWon);
       const revSuccess=successDeals.reduce((s,d)=>s+d.amount,0);
       const conv=totalDeals>0?((successDeals.length/totalDeals)*100).toFixed(1):'0.0';
       const avgCheck=successDeals.length>0?(revSuccess/successDeals.length):0;
-      
       const clientDealCount={};
       productDeals.forEach(d=>{clientDealCount[d.client]=(clientDealCount[d.client]||0)+1;});
       const repeatClients=Object.values(clientDealCount).filter(c=>c>1).length;
       const newClients=Object.values(clientDealCount).filter(c=>c===1).length;
       const repeatText=`Повторных: ${repeatClients}, Новых: ${newClients}`;
-      
       document.getElementById('product-period-info').textContent=`(${totalDeals} сделок${selectedProduct?' · '+selectedProduct:''})`;
       document.getElementById('product-total-deals').textContent=totalDeals;
       document.getElementById('product-conv').textContent=conv+'%';
       document.getElementById('product-revenue').textContent=fmtMoney(revSuccess);
       document.getElementById('product-avg-check').textContent=fmtMoney(avgCheck);
       document.getElementById('product-repeat').textContent=repeatText;
-      
       renderProductBudgetCorridors(productDeals);
       renderProductAbc(productDeals);
       renderProductClosed(productDeals);
@@ -1706,7 +1711,7 @@
       });
     }
 
-    // ===== ВКЛАДКА СРАВНЕНИЕ =====
+    // ===== СРАВНЕНИЕ =====
     function getDealsForPeriod(year, month, seg){
       return RAW_DEALS.filter(d=>{
         if(d.segment!==seg)return false;
@@ -1775,7 +1780,6 @@
       const m2=document.getElementById('cmp-month2').value;
       const seg=compareSegment;
       document.getElementById('cmp-segment').textContent=seg.toUpperCase();
-
       if(!y1||!y2){
         document.getElementById('cmp-leads1').textContent='-';
         document.getElementById('cmp-leads2').textContent='-';
@@ -1786,7 +1790,6 @@
         document.getElementById('cmp-summary-body').innerHTML='';
         return;
       }
-
       const deals1=getDealsForPeriod(y1,m1,seg);
       const deals2=getDealsForPeriod(y2,m2,seg);
       document.getElementById('cmp-leads1').textContent=deals1.length;
@@ -1794,7 +1797,6 @@
       const diff=deals2.length-deals1.length;
       document.getElementById('cmp-diff').textContent=(diff>0?'+':'')+diff;
       document.getElementById('cmp-diff').className=`text-lg font-bold ${diff>0?'text-green-700':diff<0?'text-red-700':'text-gray-700'}`;
-
       const f1=buildFunnelMetrics(deals1);
       const f2=buildFunnelMetrics(deals2);
       const funnelRows=[
@@ -1843,7 +1845,6 @@
           <td class="px-3 py-2 text-right font-bold ${diffClass}">${pctStr}</td>`;
         funnelBody.appendChild(tr);
       });
-
       const abc1=buildAbcMap(deals1);
       const abc2=buildAbcMap(deals2);
       const allClients=new Set([...Object.keys(abc1),...Object.keys(abc2)]);
@@ -1876,7 +1877,6 @@
       document.getElementById('cmp-new-clients').textContent=newCount;
       document.getElementById('cmp-lost-clients').textContent=lostCount;
       document.getElementById('cmp-stay-clients').textContent=stayCount;
-
       const tbody=document.getElementById('cmp-abc-body');
       tbody.innerHTML='';
       const statusGroups = [
@@ -1932,7 +1932,6 @@
           });
         }
       });
-
       const bc1=buildBcMap(deals1);
       const bc2=buildBcMap(deals2);
       const bcBody=document.getElementById('cmp-bc-body');
@@ -1955,7 +1954,6 @@
           <td class="px-3 py-2 text-right text-gray-600">${c2.success}</td>`;
         bcBody.appendChild(tr);
       });
-
       const summaryBody=document.getElementById('cmp-summary-body');
       summaryBody.innerHTML='';
       const year1=y1, year2=y2;
@@ -1982,7 +1980,6 @@
           </div>`;
         summaryBody.appendChild(div);
       });
-
       compareData={abc:rows, bc:Object.keys(bc1).map(name=>({name,...bc1[name],...bc2[name]})), funnel:funnelRows};
     }
 
@@ -1990,12 +1987,10 @@
       const y1=document.getElementById('cmp-year1').value;
       const y2=document.getElementById('cmp-year2').value;
       if(!y1||!y2){alert('Выберите оба года для сравнения');return;}
-      
       let csv='Статус;Коридор;Клиент;Группа П1;Группа П2;Выручка П1;Выручка П2;Δ Выручка;LTV;Сделок;Ср. чек\n';
       compareData.abc.forEach(r=>{
         csv+=`${r.status};${r.corridor};${r.client};${r.abc1};${r.abc2};${r.rev1};${r.rev2};${r.revDiff};${r.ltv};${r.deals};${r.avgCheck}\n`;
       });
-      
       const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
       const link=document.createElement('a');
       link.href=URL.createObjectURL(blob);
@@ -2020,7 +2015,7 @@
       document.getElementById('tab-regions-content').classList.toggle('hidden', tab!=='regions');
       document.getElementById('tab-products-content').classList.toggle('hidden', tab!=='products');
       if(tab==='compare') runCompare();
-      else if(tab==='sources') renderSourceAnalysis();
+      else if(tab==='sources') renderActiveHierarchy();
       else if(tab==='regions') renderRegionAnalysis();
       else if(tab==='products') renderProductAnalysis();
       else applyFilters();
