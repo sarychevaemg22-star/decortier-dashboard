@@ -49,6 +49,9 @@
 .export-btn { background: #10b981; color: white; padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; border: none; }
 .export-btn:hover { background: #059669; }
 .chart-container { position: relative; height: 400px; }
+.th-drag { cursor: grab; } .th-drag:active { cursor: grabbing; }
+.th-drag.dragging { opacity: 0.4; }
+.sub-row { background:#f9fafb; }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased">
@@ -159,15 +162,15 @@
 <table class="min-w-full text-sm">
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
 <th class="px-2 py-2 text-left font-semibold text-gray-600">Группа</th>
-<th class="px-2 py-2 text-left font-semibold text-gray-600 sortable" onclick="sortTable('name')">Клиент</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('deals')">Сделок</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('closedDeals')">Успешных</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('conversion')">Конверсия</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('revenue')">Выручка</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgCheck')">Ср. чек</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgResp')">Ответ (ч)</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgCyc')">Цикл (дн)</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgGap')">Между сделками (дн)</th>
+<th class="px-2 py-2 text-left font-semibold text-gray-600 sortable" onclick="sortTable('name')">Клиент ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('deals')">Сделок ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('closedDeals')">Успешных ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('conversion')">Конверсия ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('revenue')">Выручка ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgCheck')">Ср. чек ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgResp')">Ответ (ч) ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgCyc')">Цикл (дн) ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('avgGap')">Между сделками (дн) ↕</th>
 </tr></thead>
 <tbody id="abc-table-body" class="divide-y divide-gray-100"></tbody>
 </table>
@@ -180,10 +183,10 @@
 <div class="overflow-x-auto">
 <table class="min-w-full text-sm">
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
-<th class="px-3 py-2 text-left font-semibold text-gray-600 sortable" onclick="sortTable('iw_client')">Клиент</th>
-<th class="px-3 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('iw_count')">Сделок</th>
-<th class="px-3 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('iw_budget')">Бюджет сделок</th>
-<th class="px-3 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('iw_avg')">Средний бюджет</th>
+<th class="px-3 py-2 text-left font-semibold text-gray-600 sortable" onclick="sortTable('iw_client')">Клиент ↕</th>
+<th class="px-3 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('iw_count')">Сделок ↕</th>
+<th class="px-3 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('iw_budget')">Бюджет сделок ↕</th>
+<th class="px-3 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('iw_avg')">Средний бюджет ↕</th>
 </tr></thead>
 <tbody id="inwork-table-body" class="divide-y divide-gray-100"></tbody>
 </table>
@@ -196,16 +199,16 @@
 <table class="min-w-full text-sm">
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
 <th class="px-2 py-2 text-left font-semibold text-gray-600">Коридор</th>
-<th class="px-2 py-2 text-left font-semibold text-gray-600 sortable" onclick="sortTable('bc_client')">Клиент</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_deals')">Сделок</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_budget')">Бюджет</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_ltv')">ЛТВ</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_success')">Успешных</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_conv')">Конверсия</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgCheck')">Ср. чек</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgResp')">Ответ (ч)</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgCyc')">Цикл (дн)</th>
-<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgGap')">Между сделками (дн)</th>
+<th class="px-2 py-2 text-left font-semibold text-gray-600 sortable" onclick="sortTable('bc_client')">Клиент ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_deals')">Сделок ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_budget')">Бюджет ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_ltv')">ЛТВ ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_success')">Успешных ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_conv')">Конверсия ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgCheck')">Ср. чек ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgResp')">Ответ (ч) ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgCyc')">Цикл (дн) ↕</th>
+<th class="px-2 py-2 text-right font-semibold text-gray-600 sortable" onclick="sortTable('bc_avgGap')">Между сделками (дн) ↕</th>
 </tr></thead>
 <tbody id="bc-table-body" class="divide-y divide-gray-100"></tbody>
 </table>
@@ -219,10 +222,10 @@
 <table class="min-w-full text-sm">
 <thead class="bg-red-50 border-b border-red-200"><tr>
 <th class="px-3 py-2 text-left font-semibold text-red-900">Причина закрытия</th>
-<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_clients')">Клиентов</th>
-<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_deals')">Сделок</th>
-<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_budget')">Бюджет</th>
-<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_share')">Доля отказов</th>
+<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_clients')">Клиентов ↕</th>
+<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_deals')">Сделок ↕</th>
+<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_budget')">Бюджет ↕</th>
+<th class="px-3 py-2 text-right font-semibold text-red-900 sortable" onclick="sortTable('cl_share')">Доля отказов ↕</th>
 </tr></thead>
 <tbody id="closed-table-body" class="divide-y divide-gray-100"></tbody>
 </table>
@@ -340,14 +343,15 @@
 <div id="tab-sources-content" class="hidden space-y-6">
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
 <h2 class="text-xl font-bold text-gray-800 mb-4">Анализ источников</h2>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-<div><label class="text-xs text-gray-500 mb-1 block">Год</label><select id="src-year" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSources()"><option value="">Все</option></select></div>
-<div><label class="text-xs text-gray-500 mb-1 block">Месяц</label><select id="src-month" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSources()"><option value="">Все</option></select></div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+<div><label class="text-xs text-gray-500 mb-1 block">Год сделки</label><select id="src-year" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSources()"><option value="">Все</option></select></div>
+<div><label class="text-xs text-gray-500 mb-1 block">Месяц сделки</label><select id="src-month" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSources()"><option value="">Все</option></select></div>
 <div><label class="text-xs text-gray-500 mb-1 block">Группа источника</label><select id="src-group-filter" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSources()"><option value="">Все группы</option></select></div>
 </div>
 </div>
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-<h3 class="text-lg font-bold text-gray-800 mb-4">Сводка по группам источников</h3>
+<h3 class="text-lg font-bold text-gray-800 mb-2">Сводка по группам источников</h3>
+<p class="text-xs text-gray-500 mb-3">Клик по строке группы — раскрыть источники внутри группы.</p>
 <div class="overflow-x-auto">
 <table class="min-w-full text-sm">
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
@@ -373,22 +377,22 @@
 <button onclick="toggleLine('successBudget')" id="line-successBudget" class="filter-btn active">Бюджет успеха</button>
 <button onclick="toggleLine('avgCheck')" id="line-avgCheck" class="filter-btn active">Средний чек успеха</button>
 </div>
-<div class="chart-container">
-<canvas id="sourcesLineChart"></canvas>
+<div class="chart-container"><canvas id="sourcesLineChart"></canvas></div>
+<div class="mt-3 text-xs text-gray-600 bg-gray-50 rounded-lg p-3 leading-relaxed">
+<b>Как считаем (источники данных из CRM):</b><br>
+• <b>Всего лидов</b> — количество всех сделок сегмента (B2B/B2C) с датой создания в месяце (поле «Дата создания» / «Месяц создания»).<br>
+• <b>Бюджет лидов</b> — сумма поля «Бюджет» по всем этим сделкам.<br>
+• <b>Успех</b> — сделки на этапах «Заказ», «Оплачен полностью», «Обратная связь», «Успешно реализовано» (поле «Этап сделки»).<br>
+• <b>Бюджет успеха</b> — сумма поля «Бюджет» только по успешным сделкам.<br>
+• <b>Средний чек успеха</b> = Бюджет успеха ÷ Успех.
 </div>
 </div>
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-<h3 class="text-lg font-bold text-gray-800 mb-4">Детализация источников</h3>
+<h3 class="text-lg font-bold text-gray-800 mb-2">Детализация источников</h3>
+<p class="text-xs text-gray-500 mb-3">Перетащите заголовок «Источник» или «Группа», чтобы менять иерархию группировки. Клик по строке источника — раскрыть сделки (ID, ФИО/Компания, Этап).</p>
 <div class="overflow-x-auto">
 <table class="min-w-full text-sm">
-<thead class="bg-gray-50 border-b border-gray-200"><tr>
-<th class="px-3 py-2 text-left font-semibold text-gray-600">Источник</th>
-<th class="px-3 py-2 text-left font-semibold text-gray-600">Группа</th>
-<th class="px-3 py-2 text-right font-semibold text-gray-600">Сделок</th>
-<th class="px-3 py-2 text-right font-semibold text-gray-600">Успешных</th>
-<th class="px-3 py-2 text-right font-semibold text-gray-600">Выручка</th>
-<th class="px-3 py-2 text-right font-semibold text-gray-600">Конверсия</th>
-</tr></thead>
+<thead class="bg-gray-50 border-b border-gray-200"><tr id="sources-detail-head"></tr></thead>
 <tbody id="sources-detail-body"></tbody>
 </table>
 </div>
@@ -397,31 +401,29 @@
 <!-- ВКЛАДКА РЕГИОНЫ -->
 <div id="tab-regions-content" class="hidden space-y-6">
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-<h2 class="text-xl font-bold text-gray-800 mb-4">Анализ по регионам</h2>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-<div><label class="text-xs text-gray-500 mb-1 block">Год</label><select id="reg-year" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderRegions()"><option value="">Все</option></select></div>
-<div><label class="text-xs text-gray-500 mb-1 block">Месяц</label><select id="reg-month" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderRegions()"><option value="">Все</option></select></div>
-<div><label class="text-xs text-gray-500 mb-1 block">Регион</label><select id="reg-region-filter" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderRegions()"><option value="">Все регионы</option></select></div>
+<h2 class="text-xl font-bold text-gray-800 mb-4">Анализ по городам (определено из адреса объекта)</h2>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+<div><label class="text-xs text-gray-500 mb-1 block">Год сделки</label><select id="reg-year" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderRegions()"><option value="">Все</option></select></div>
+<div><label class="text-xs text-gray-500 mb-1 block">Месяц сделки</label><select id="reg-month" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderRegions()"><option value="">Все</option></select></div>
+<div><label class="text-xs text-gray-500 mb-1 block">Город</label><select id="reg-region-filter" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderRegions()"><option value="">Все города</option></select></div>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+<h3 class="text-lg font-bold text-gray-800 mb-4">Доля Москвы vs другие города</h3>
+<div class="chart-container"><canvas id="regionMoscowChart"></canvas></div>
+</div>
+<div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+<h3 class="text-lg font-bold text-gray-800 mb-4">Топ-10 городов по количеству сделок</h3>
+<div class="chart-container"><canvas id="regionTopChart"></canvas></div>
 </div>
 </div>
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-<h3 class="text-lg font-bold text-gray-800 mb-4">Доля Москвы vs Другие регионы</h3>
-<div class="chart-container">
-<canvas id="regionMoscowChart"></canvas>
-</div>
-</div>
-<div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-<h3 class="text-lg font-bold text-gray-800 mb-4">Топ-10 регионов по количеству сделок</h3>
-<div class="chart-container">
-<canvas id="regionTopChart"></canvas>
-</div>
-</div>
-<div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-<h3 class="text-lg font-bold text-gray-800 mb-4">Статистика по регионам</h3>
+<h3 class="text-lg font-bold text-gray-800 mb-4">Статистика по городам</h3>
 <div class="overflow-x-auto">
 <table class="min-w-full text-sm">
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
-<th class="px-3 py-2 text-left font-semibold text-gray-600">Регион</th>
+<th class="px-3 py-2 text-left font-semibold text-gray-600">Город</th>
 <th class="px-3 py-2 text-right font-semibold text-gray-600">Сделок</th>
 <th class="px-3 py-2 text-right font-semibold text-gray-600">Доля</th>
 <th class="px-3 py-2 text-right font-semibold text-gray-600">Успешных</th>
@@ -436,22 +438,20 @@
 <div id="tab-products-content" class="hidden space-y-6">
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
 <h2 class="text-xl font-bold text-gray-800 mb-4">Анализ по товарам и услугам</h2>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-<div><label class="text-xs text-gray-500 mb-1 block">Год</label><select id="prod-year" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderProducts()"><option value="">Все</option></select></div>
-<div><label class="text-xs text-gray-500 mb-1 block">Месяц</label><select id="prod-month" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderProducts()"><option value="">Все</option></select></div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+<div><label class="text-xs text-gray-500 mb-1 block">Год сделки</label><select id="prod-year" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderProducts()"><option value="">Все</option></select></div>
+<div><label class="text-xs text-gray-500 mb-1 block">Месяц сделки</label><select id="prod-month" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderProducts()"><option value="">Все</option></select></div>
 <div><label class="text-xs text-gray-500 mb-1 block">Товар/Услуга</label><select id="prod-product-filter" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderProducts()"><option value="">Все товары/услуги</option></select></div>
 </div>
 </div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
 <h3 class="text-lg font-bold text-gray-800 mb-4">Топ-10 товаров по выручке (выигр. сделки)</h3>
-<div class="chart-container">
-<canvas id="productsRevenueChart"></canvas>
-</div>
+<div class="chart-container"><canvas id="productsRevenueChart"></canvas></div>
 </div>
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
 <h3 class="text-lg font-bold text-gray-800 mb-4">Топ-10 товаров по количеству сделок</h3>
-<div class="chart-container">
-<canvas id="productsCountChart"></canvas>
+<div class="chart-container"><canvas id="productsCountChart"></canvas></div>
 </div>
 </div>
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
@@ -476,11 +476,11 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGVYV8t0jRsoc3
 const WON_STAGES=['Оплачен полностью','Обратная связь','Успешно реализовано','Заказ'];
 const LOST_BASE='Закрыто и не реализовано';
 const FUNNEL_MAP={'Неразобранное':0,'Новый':0,'В работе':0,'Квалифицирован':1,'Встреча назначена':2,'Встреча проведена':2,'ТЗ на просчет получено':3,'КП отправлено':3,'счет/договор отправлен':4,'Заказ':5,'Оплачен полностью':6,'Обратная связь':6,'Успешно реализовано':6};
-function baseStage(d){const s = String(d.stage||'');const m = s.match(/^([^(]+)/);return m ? m[1].trim() : s.trim();}
-function reasonOf(d){if (d.reason && String(d.reason).trim()) return String(d.reason).trim();const s = String(d.stage||'');const round = s.match(/\(([^)]+)\)/);if(round) return round[1].trim();const square = s.match(/\[([^\]]+)\]/);if(square) return square[1].trim();return '';}
-function isWon(d){ return WON_STAGES.includes(baseStage(d)); }
-function isLost(d){ return baseStage(d) === LOST_BASE; }
-function funnelIdxOf(d){ const b=baseStage(d); return FUNNEL_MAP[b]!==undefined?FUNNEL_MAP[b]:-1; }
+function baseStage(d){const s=String(d.stage||'');const m=s.match(/^([^(]+)/);return m?m[1].trim():s.trim();}
+function reasonOf(d){if(d.reason&&String(d.reason).trim())return String(d.reason).trim();const s=String(d.stage||'');const r=s.match(/\(([^)]+)\)/);if(r)return r[1].trim();const q=s.match(/\[([^\]]+)\]/);if(q)return q[1].trim();return '';}
+function isWon(d){return WON_STAGES.includes(baseStage(d));}
+function isLost(d){return baseStage(d)===LOST_BASE;}
+function funnelIdxOf(d){const b=baseStage(d);return FUNNEL_MAP[b]!==undefined?FUNNEL_MAP[b]:-1;}
 let RAW_DEALS=[], FILTERS={}, currentTab='b2b', filteredDeals=[], abcData=[];
 let sortDirection=-1, currentSortKey='revenue';
 const MONTH_NAMES=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
@@ -488,22 +488,63 @@ const IW_LIMIT=20, CL_LIMIT=20;
 let abcGroupOpen={A:false,B:false,C:false};
 let abcClientOpen={}, bcGroupOpen={}, bcClientOpen={}, iwClientOpen={}, iwShowAll=false;
 let clReasonOpen={}, clClientOpen={}, clShowAll=false;
-let compareSegment = 'b2b';
-let statusFilters = { new: true, lost: true, stay: true };
-let compareGroupOpen = { new: true, lost: true, stay: true };
-let compareData = { abc: [], bc: [], funnel: [] };
-let sourcesLineChart = null;
-let lineVisibility = { leads: true, budget: true, success: true, successBudget: true, avgCheck: true };
-let regionMoscowChart = null, regionTopChart = null;
-let productsRevenueChart = null, productsCountChart = null;
+let compareSegment='b2b';
+let statusFilters={new:true,lost:true,stay:true};
+let compareGroupOpen={new:true,lost:true,stay:true};
+let compareData={abc:[],bc:[],funnel:[]};
+let sourcesLineChart=null;
+let lineVisibility={leads:true,budget:true,success:true,successBudget:true,avgCheck:true};
+let lastSourceDeals=[];
+let srcGroupOpen={};
+let srcColOrder=['group','source','deals','won','budgetWon','avgCheck','conv'];
+let srcDragKey=null;
+let srcOpen={};
+let regionMoscowChart=null, regionTopChart=null;
+let productsRevenueChart=null, productsCountChart=null;
+
+// ===== ОПРЕДЕЛЕНИЕ ГОРОДА ИЗ АДРЕСА =====
+const MSK_HINTS=['москва','мск','зеленоград','аминьевская','погонный','кибальчича','тверская','кузнецкий','лубянка','арбат','пресня','басманный','таганск','сокольники','измайлово','вднх','мкад','мкад','тушино','митино','медведково','отрадное','битца','кутузов','нагатино','даниловск','якиманка','люблино','крылатское','щукино','строгино','солнцево','переделкино','цум','гул','гум','петровка','охотный','театральн','ленинский','профсоюз','университет','воробь','лужник','динамо','сокол','аэропорт','речной','владыкино','петровско','тимирязев','дмитровск','алтуфьев','отрадное','бабушкин','свиблово','всх','бульвар рокоссовского','локомотив','семеновская','электрозавод','бауманск','курск','таганк','дубровка','марьино','brateevo','орехово','домодедов','царицыно','кантемиров','кашир','варшав','коломен','текстильщик','кузьмин','выхино','волгоградск','пролетарск','авиамото','энтузиаст','перово','новогиреев','новокосин','щелковск','черкизовск','партизанск','преображенск','сокольни','красносельск','нижегородск','лефортово','печатники','кузьминки','люблино','марьино'];
+const SPB_HINTS=['петербург','спб','питер','невы','петроград','васильев','в.о.','василеостров','адмиралтейск','владимирская','сенная','садовая','достоевск','обводный','фрунзенск','электросил','автово','кировский','балтийск','лиговск','лиговский','звездная','купецская','рыбацкое','обух','некрасов','московская','парк победы','звездная','пр. ветеранов','автов','пр. культуры','гражд','политех','пл. мужества','кадетская','приморская','черная речка','старая деревня','удельная','комендантский','пионерская','спарта','чкаловская','крестовский','елagin','еллагин','каменноостров','аптекарский','петровск','василеостров','горный','приморский','ланская','озерки','композиторская','пионерская','черная речка'];
+const KNOWN_CITIES=['краснодар','сочи','адлер','геленджик','анпа','новороссийск','екатеринбург','тагил','уральск','челябинск','магнитогорск','златоуст','миасс','новосибирск','бердск','омск','томск','барнаул','самара','тольятти','казань','челны','уфа','пермь','нижний новгород','дзержинск','саратов','энгельс','волгоград','волжский','ростов','таганрог','краснодар','воронеж','липецк','тула','калуга','тверь','ярославль','кострома','иваново','владимир','киров','ижевск','чебоксары','сочи','краснодар','ставрополь','пятигорск','владикавказ','грозный','махачкала','магас','нальчик','черкесск','архангельск','северодвинск','вологда','череповец','мурманск','петрозаводск','сыктывкар','владивосток','хабаровск','благовещенск','чита','улан-удэ','иркутск','братск','якутск','магадан','южно-сахалинск','калининград','смоленск','брянск','орел','курск','белгород','воронеж','липецк','тамбов','пенза','саранск','ульяновск','пенза','оренбург','орск','актобе','алматы','астана','нур-султан','минск','гродно','брест','кишинев','тбилиси','ереван','баку','душанбе','ашхабад','塔','дубай','доха'];
+function extractCity(raw){
+let s=String(raw||'').trim();
+if(!s||s==='undefined'||s==='null')return 'Не указан';
+const low=s.toLowerCase();
+if(/^(не указан|нет адреса|не разглашается)$/.test(low))return 'Не указан';
+// самовывоз = Москва (шоурум)
+if(/самовывоз|из шоурума|офис|склад|сдек|курьер/.test(low)&&!/г\.|город|обл/.test(low))return 'Москва';
+// Московская область: ищем город внутри, иначе МО
+if(/московск(ая|ой) (обл|о,)|подмосковье|мо,|мо /.test(low)){
+const mm=low.match(/г\.?\s*([а-яё][а-яё\-']{2,})/);
+if(mm&&!/москва|мск/.test(mm[1]))return capCity(mm[1]);
+return 'Московская область';
+}
+if(/(москва|мск|зеленоград)/.test(low))return 'Москва';
+for(const h of MSK_HINTS){if(low.includes(h))return 'Москва';}
+if(/(петербург|спб|питер)/.test(low))return 'Санкт-Петербург';
+for(const h of SPB_HINTS){if(low.includes(h))return 'Санкт-Петербург';}
+const mm=low.match(/(?:^|[,.\s(])г\.?\s*([а-яёa-z][а-яёa-z\-']{2,})/);
+if(mm){
+const c=mm[1];
+if(/москва|мск/.test(c))return 'Москва';
+if(/петербург|спб|питер/.test(c))return 'Санкт-Петербург';
+return capCity(c);
+}
+for(const c of KNOWN_CITIES){if(low.includes(c))return capCity(c);}
+const first=low.split(/[,;]/)[0].trim();
+if(first.length<=30&&!/ул|пр|пер|ш|д\.|кв|корп|подъезд|этаж|жк|бц|тц/.test(first))return capCity(first);
+return 'Другое';
+}
+function capCity(c){return c.charAt(0).toUpperCase()+c.slice(1);}
+
 fetch(APPS_SCRIPT_URL + '?action=getData')
-.then(r => r.json())
-.then(function(data) {
-try {
-if (data.error) throw new Error(data.error);
-RAW_DEALS = data.deals || []; FILTERS = data.filters || {};
-document.getElementById('last-updated').textContent = `Обновлено: ${data.lastUpdated}`;
-document.getElementById('info-line').textContent = `Лист: "${data.detectedSheet}" · Колонка типа: "${data.detectedTypeColumn}" (B2B: ${data.typeMatches}) · Сделок: ${RAW_DEALS.length} · Годы: ${FILTERS.years.join(', ')}`;
+.then(r=>r.json())
+.then(function(data){
+try{
+if(data.error)throw new Error(data.error);
+RAW_DEALS=data.deals||[];FILTERS=data.filters||{};
+document.getElementById('last-updated').textContent=`Обновлено: ${data.lastUpdated}`;
+document.getElementById('info-line').textContent=`Лист: "${data.detectedSheet}" · Колонка типа: "${data.detectedTypeColumn}" (B2B: ${data.typeMatches}) · Сделок: ${RAW_DEALS.length} · Годы: ${FILTERS.years.join(', ')}`;
 initMultiselects();
 initCompareSelects();
 initSourcesSelects();
@@ -512,18 +553,19 @@ initProductsSelects();
 document.getElementById('loading').classList.add('hidden');
 document.getElementById('content').classList.remove('hidden');
 applyFilters();
-} catch (e) {
+}catch(e){
 document.getElementById('loading').classList.add('hidden');
 document.getElementById('error-block').classList.remove('hidden');
-document.getElementById('error-message').textContent = 'Ошибка загрузки данных: ' + e.message;
+document.getElementById('error-message').textContent='Ошибка загрузки данных: '+e.message;
 }
 })
-.catch(function(err) {
+.catch(function(err){
 document.getElementById('loading').classList.add('hidden');
 document.getElementById('error-block').classList.remove('hidden');
-document.getElementById('error-message').textContent = 'Ошибка сети: ' + err.message;
+document.getElementById('error-message').textContent='Ошибка сети: '+err.message;
 });
-function createMultiselect(containerId, options, labelFn, onChange){
+
+function createMultiselect(containerId,options,labelFn,onChange){
 const container=document.getElementById(containerId);
 const state={selected:new Set(),search:''};
 const button=document.createElement('div');button.className='ms-button';
@@ -581,50 +623,39 @@ document.addEventListener('click',e=>{if(!e.target.closest('.ms-wrapper'))docume
 function resetFilters(){msYear.setState([]);msMonth.setState([]);msType.setState([]);msStage.setState([]);msAbc.setState([]);msSource.setState([]);msSourceGroup.setState([]);msUtmGroup.setState([]);applyFilters();}
 function resetExpandState(){abcGroupOpen={A:false,B:false,C:false};abcClientOpen={};bcGroupOpen={};bcClientOpen={};iwClientOpen={};iwShowAll=false;clReasonOpen={};clClientOpen={};clShowAll=false;}
 function initCompareSelects(){
-const y1=document.getElementById('cmp-year1'), y2=document.getElementById('cmp-year2');
-const m1=document.getElementById('cmp-month1'), m2=document.getElementById('cmp-month2');
-y1.innerHTML='<option value="">Все</option>'; y2.innerHTML='<option value="">Все</option>';
+const y1=document.getElementById('cmp-year1'),y2=document.getElementById('cmp-year2');
+const m1=document.getElementById('cmp-month1'),m2=document.getElementById('cmp-month2');
+y1.innerHTML='<option value="">Все</option>';y2.innerHTML='<option value="">Все</option>';
 FILTERS.years.forEach(y=>{y1.innerHTML+=`<option value="${y}">${y}</option>`;y2.innerHTML+=`<option value="${y}">${y}</option>`;});
-m1.innerHTML='<option value="">Все</option>'; m2.innerHTML='<option value="">Все</option>';
+m1.innerHTML='<option value="">Все</option>';m2.innerHTML='<option value="">Все</option>';
 FILTERS.months.forEach(m=>{m1.innerHTML+=`<option value="${m}">${MONTH_NAMES[m-1]} (${m})</option>`;m2.innerHTML+=`<option value="${m}">${MONTH_NAMES[m-1]} (${m})</option>`;});
 }
 function initSourcesSelects(){
-const y=document.getElementById('src-year'), m=document.getElementById('src-month'), g=document.getElementById('src-group-filter');
-y.innerHTML='<option value="">Все</option>'; m.innerHTML='<option value="">Все</option>'; g.innerHTML='<option value="">Все группы</option>';
+const y=document.getElementById('src-year'),m=document.getElementById('src-month'),g=document.getElementById('src-group-filter');
+y.innerHTML='<option value="">Все</option>';m.innerHTML='<option value="">Все</option>';g.innerHTML='<option value="">Все группы</option>';
 FILTERS.years.forEach(yr=>{y.innerHTML+=`<option value="${yr}">${yr}</option>`;});
 FILTERS.months.forEach(mo=>{m.innerHTML+=`<option value="${mo}">${MONTH_NAMES[mo-1]} (${mo})</option>`;});
 FILTERS.sourceGroups.forEach(sg=>{g.innerHTML+=`<option value="${sg}">${sg}</option>`;});
 }
 function initRegionsSelects(){
-const y=document.getElementById('reg-year'), m=document.getElementById('reg-month'), r=document.getElementById('reg-region-filter');
-y.innerHTML='<option value="">Все</option>'; m.innerHTML='<option value="">Все</option>'; r.innerHTML='<option value="">Все регионы</option>';
+const y=document.getElementById('reg-year'),m=document.getElementById('reg-month'),r=document.getElementById('reg-region-filter');
+y.innerHTML='<option value="">Все</option>';m.innerHTML='<option value="">Все</option>';
 FILTERS.years.forEach(yr=>{y.innerHTML+=`<option value="${yr}">${yr}</option>`;});
 FILTERS.months.forEach(mo=>{m.innerHTML+=`<option value="${mo}">${MONTH_NAMES[mo-1]} (${mo})</option>`;});
-FILTERS.regions.forEach(rg=>{r.innerHTML+=`<option value="${rg}">${rg}</option>`;});
+const cities=[...new Set(RAW_DEALS.map(d=>extractCity(d.region)))].sort();
+r.innerHTML='<option value="">Все города</option>';
+cities.forEach(c=>{r.innerHTML+=`<option value="${c}">${c}</option>`;});
 }
 function initProductsSelects(){
-const y=document.getElementById('prod-year'), m=document.getElementById('prod-month'), p=document.getElementById('prod-product-filter');
-y.innerHTML='<option value="">Все</option>'; m.innerHTML='<option value="">Все</option>'; p.innerHTML='<option value="">Все товары/услуги</option>';
+const y=document.getElementById('prod-year'),m=document.getElementById('prod-month'),p=document.getElementById('prod-product-filter');
+y.innerHTML='<option value="">Все</option>';m.innerHTML='<option value="">Все</option>';p.innerHTML='<option value="">Все товары/услуги</option>';
 FILTERS.years.forEach(yr=>{y.innerHTML+=`<option value="${yr}">${yr}</option>`;});
 FILTERS.months.forEach(mo=>{m.innerHTML+=`<option value="${mo}">${MONTH_NAMES[mo-1]} (${mo})</option>`;});
 FILTERS.products.forEach(pr=>{p.innerHTML+=`<option value="${pr}">${pr}</option>`;});
 }
-function setCompareSegment(seg){
-compareSegment = seg;
-document.getElementById('cmp-seg-b2b').classList.toggle('active', seg==='b2b');
-document.getElementById('cmp-seg-b2c').classList.toggle('active', seg==='b2c');
-runCompare();
-}
-function toggleStatusFilter(status){
-statusFilters[status] = !statusFilters[status];
-document.getElementById('filter-'+status).classList.toggle('active', statusFilters[status]);
-runCompare();
-}
-function toggleLine(line){
-lineVisibility[line] = !lineVisibility[line];
-document.getElementById('line-'+line).classList.toggle('active', lineVisibility[line]);
-renderSourcesLineChart();
-}
+function setCompareSegment(seg){compareSegment=seg;document.getElementById('cmp-seg-b2b').classList.toggle('active',seg==='b2b');document.getElementById('cmp-seg-b2c').classList.toggle('active',seg==='b2c');runCompare();}
+function toggleStatusFilter(status){statusFilters[status]=!statusFilters[status];document.getElementById('filter-'+status).classList.toggle('active',statusFilters[status]);runCompare();}
+function toggleLine(line){lineVisibility[line]=!lineVisibility[line];document.getElementById('line-'+line).classList.toggle('active',lineVisibility[line]);renderSourcesLineChart(lastSourceDeals);}
 function applyFilters(){
 const years=Array.from(msYear.getState()).map(v=>parseInt(v));
 const months=Array.from(msMonth.getState()).map(v=>parseInt(v.match(/\((\d+)\)/)?.[1]||v));
@@ -651,18 +682,12 @@ filteredDeals.forEach(d=>{
 if(!clientMap[d.client])clientMap[d.client]={client:d.client,deals:0,closedDeals:0,revenue:0,closedDates:[],dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[]};
 clientMap[d.client].deals+=1;
 clientMap[d.client].dealsList.push(d);
-if(isWon(d)) clientMap[d.client].revenue+=d.amount;
-if(isWon(d)&&d.closed){
-clientMap[d.client].closedDates.push(d.closed);
-if(d.created){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[d.client].cycleTimes.push(cy);}
-}
+if(isWon(d))clientMap[d.client].revenue+=d.amount;
+if(isWon(d)&&d.closed){clientMap[d.client].closedDates.push(d.closed);if(d.created){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[d.client].cycleTimes.push(cy);}}
 if(isWon(d)){clientMap[d.client].closedDeals+=1;}
 if(d.created&&d.changed&&baseStage(d)!=='Новый'&&baseStage(d)!=='Неразобранное'){const h=(d.changed-d.created)/3600000;if(h>=0&&h<720)clientMap[d.client].responseTimes.push(h);}
 });
-Object.values(clientMap).forEach(c=>{
-const dates=c.closedDates.sort((a,b)=>a-b);
-for(let i=1;i<dates.length;i++){const g=(dates[i]-dates[i-1])/86400000;if(g>=0)c.dealGaps.push(g);}
-});
+Object.values(clientMap).forEach(c=>{const dates=c.closedDates.sort((a,b)=>a-b);for(let i=1;i<dates.length;i++){const g=(dates[i]-dates[i-1])/86400000;if(g>=0)c.dealGaps.push(g);}});
 const clientsArr=Object.values(clientMap).sort((a,b)=>b.revenue-a.revenue);
 const totalRevenue=clientsArr.reduce((s,c)=>s+c.revenue,0);
 let cum=0;
@@ -681,9 +706,9 @@ const activeCount=years.length+months.length+types.length+stages.length+abcGroup
 document.getElementById('filter-count').textContent=activeCount>0?`Активных фильтров: ${activeCount}`:'';
 resetExpandState();
 renderAll();
-if(currentTab==='sources') renderSources();
-if(currentTab==='regions') renderRegions();
-if(currentTab==='products') renderProducts();
+if(currentTab==='sources')renderSources();
+if(currentTab==='regions')renderRegions();
+if(currentTab==='products')renderProducts();
 }
 function renderAll(){renderSummary();renderPeriodStats();renderMetrics();renderFunnel();renderABCTable();renderInWork();renderBudgetCorridors();renderClosed();}
 function renderSummary(){
@@ -709,43 +734,28 @@ const avgBudgetAll=totalLeads>0?(revSuccess/totalLeads):0;
 const lostDeals=filteredDeals.filter(isLost);
 const avgBudgetLost=lostDeals.length>0?(lostDeals.reduce((s,d)=>s+d.amount,0)/lostDeals.length):0;
 const dates=filteredDeals.map(d=>d.created).filter(Boolean);
-let periodDays=30, periodWeeks=4.33, periodMonths=1;
+let periodDays=30,periodWeeks=4.33,periodMonths=1;
 let periodLabel='последний месяц';
-if(dates.length>=2){
-const min=Math.min(...dates), max=Math.max(...dates);
-periodDays=Math.max(1, Math.ceil((max-min)/86400000)+1);
-periodWeeks=periodDays/7;
-periodMonths=periodDays/30;
-periodLabel=`${periodDays} дн. (${fmtPeriod(periodDays)})`;
-} else if(dates.length===1){
-periodDays=1; periodWeeks=1/7; periodMonths=1/30;
-periodLabel='1 день';
-}
+if(dates.length>=2){const min=Math.min(...dates),max=Math.max(...dates);periodDays=Math.max(1,Math.ceil((max-min)/86400000)+1);periodWeeks=periodDays/7;periodMonths=periodDays/30;periodLabel=`${periodDays} дн. (${fmtPeriod(periodDays)})`;}
+else if(dates.length===1){periodDays=1;periodWeeks=1/7;periodMonths=1/30;periodLabel='1 день';}
 document.getElementById('period-info').textContent=`(${periodLabel})`;
-const tbody=document.getElementById('period-table-body');
-tbody.innerHTML='';
+const tbody=document.getElementById('period-table-body');tbody.innerHTML='';
 const rows=[
-{label:'Всего лидов', values:[totalLeads/periodMonths, totalLeads/periodWeeks, totalLeads/periodDays], fmt:v=>Math.round(v).toLocaleString('ru-RU')},
-{label:'Выручка успешных', values:[revSuccess/periodMonths, revSuccess/periodWeeks, revSuccess/periodDays], fmt:v=>fmtMoney(v)},
-{label:'Всего успешных сделок', values:[successDeals.length/periodMonths, successDeals.length/periodWeeks, successDeals.length/periodDays], fmt:v=>Math.round(v).toLocaleString('ru-RU')},
-{label:'Конверсия', values:[conv+'%', conv+'%', conv+'%'], fmt:v=>v, isStatic:true},
-{label:'Средний чек (по успешным)', values:[avgCheck, avgCheck, avgCheck], fmt:v=>fmtMoney(v), isStatic:true},
-{label:'Средний бюджет (по всем лидам)', values:[avgBudgetAll, avgBudgetAll, avgBudgetAll], fmt:v=>fmtMoney(v), isStatic:true},
-{label:'Средний бюджет по неуспешным', values:[avgBudgetLost, avgBudgetLost, avgBudgetLost], fmt:v=>fmtMoney(v), isStatic:true}
+{label:'Всего лидов',values:[totalLeads/periodMonths,totalLeads/periodWeeks,totalLeads/periodDays],fmt:v=>Math.round(v).toLocaleString('ru-RU')},
+{label:'Выручка успешных',values:[revSuccess/periodMonths,revSuccess/periodWeeks,revSuccess/periodDays],fmt:v=>fmtMoney(v)},
+{label:'Всего успешных сделок',values:[successDeals.length/periodMonths,successDeals.length/periodWeeks,successDeals.length/periodDays],fmt:v=>Math.round(v).toLocaleString('ru-RU')},
+{label:'Конверсия',values:[conv+'%',conv+'%',conv+'%'],fmt:v=>v,isStatic:true},
+{label:'Средний чек (по успешным)',values:[avgCheck,avgCheck,avgCheck],fmt:v=>fmtMoney(v),isStatic:true},
+{label:'Средний бюджет (по всем лидам)',values:[avgBudgetAll,avgBudgetAll,avgBudgetAll],fmt:v=>fmtMoney(v),isStatic:true},
+{label:'Средний бюджет по неуспешным',values:[avgBudgetLost,avgBudgetLost,avgBudgetLost],fmt:v=>fmtMoney(v),isStatic:true}
 ];
 rows.forEach(r=>{
-const tr=document.createElement('tr');
-tr.className=r.isStatic?'period-cell':'';
+const tr=document.createElement('tr');tr.className=r.isStatic?'period-cell':'';
 tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-700">${r.label}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${r.fmt(r.values[0])}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${r.fmt(r.values[1])}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${r.fmt(r.values[2])}</td>`;
 tbody.appendChild(tr);
 });
 }
-function fmtPeriod(days){
-if(days<=7) return `${days} дн.`;
-if(days<=60) return `${Math.round(days/7)} нед.`;
-if(days<=400) return `${Math.round(days/30)} мес.`;
-return `${(days/365).toFixed(1)} лет`;
-}
+function fmtPeriod(days){if(days<=7)return `${days} дн.`;if(days<=60)return `${Math.round(days/7)} нед.`;if(days<=400)return `${Math.round(days/30)} мес.`;return `${(days/365).toFixed(1)} лет`;}
 function renderMetrics(){
 const responseTimes=[],cycleTimes=[],gaps=[];
 const clientClosed={};
@@ -774,14 +784,13 @@ const totalConversion=total>0?((count/total)*100).toFixed(1):'0.0';
 container.innerHTML+=`<div class="flex flex-col md:flex-row md:items-center"><div class="w-full md:w-48 text-sm font-semibold text-gray-700 mb-1 md:mb-0">${names[i]}</div><div class="flex-1 mx-0 md:mx-4"><div class="bg-gray-100 rounded-full h-8 relative overflow-hidden"><div class="bg-indigo-600 h-8 rounded-full funnel-bar flex items-center justify-end pr-3 text-white text-sm font-bold shadow-sm" style="width:${Math.max(widthPercent,2)}%">${count}</div></div></div><div class="w-full md:w-64 text-xs text-gray-600 text-left md:text-right mt-1 md:mt-0 leading-tight"><div>${i===0?'Всего лидов':'Конверсия с пред. этапа'}: ${i===0?count:conversion+'%'}</div><div class="text-indigo-600 font-bold">Общая конверсия от лидов: ${totalConversion}%</div></div></div>`;
 });
 }
-function renderDealRows(dealsList, tbody, colspan) {
-dealsList.forEach(d => {
-const tr = document.createElement('tr');
-tr.className = 'deal-row';
-const dateStr = d.created ? new Date(d.created).toLocaleDateString('ru-RU') : '-';
-const reason = reasonOf(d);
-const tag = isWon(d) ? '<span class="chip ok">успех</span>' : isLost(d) ? `<span class="chip err">отказ: ${reason||'без причины'}</span>` : '';
-tr.innerHTML = `<td colspan="${colspan}" class="pl-12"><div class="flex flex-wrap items-center gap-3 py-1 text-xs"><span class="font-mono font-bold text-indigo-700">#${d.id || '—'}</span><span class="text-gray-700">${d.dealName || 'без названия'}</span><span class="text-gray-500">${fmtMoney(d.amount)}</span><span class="text-gray-500">[${baseStage(d)}]</span><span class="text-gray-400">${dateStr}</span>${tag}</div></td>`;
+function renderDealRows(dealsList,tbody,colspan){
+dealsList.forEach(d=>{
+const tr=document.createElement('tr');tr.className='deal-row';
+const dateStr=d.created?new Date(d.created).toLocaleDateString('ru-RU'):'-';
+const reason=reasonOf(d);
+const tag=isWon(d)?'<span class="chip ok">успех</span>':isLost(d)?`<span class="chip err">отказ: ${reason||'без причины'}</span>`:'';
+tr.innerHTML=`<td colspan="${colspan}" class="pl-12"><div class="flex flex-wrap items-center gap-3 py-1 text-xs"><span class="font-mono font-bold text-indigo-700">#${d.id||'—'}</span><span class="text-gray-700">${d.dealName||'без названия'}</span><span class="text-gray-500">${fmtMoney(d.amount)}</span><span class="text-gray-500">[${baseStage(d)}]</span><span class="text-gray-400">${dateStr}</span>${tag}</div></td>`;
 tbody.appendChild(tr);
 });
 }
@@ -789,10 +798,9 @@ function renderABCTable(){
 const tbody=document.getElementById('abc-table-body');tbody.innerHTML='';
 const groups={A:[],B:[],C:[]};
 abcData.forEach(c=>{if(groups[c.abc])groups[c.abc].push(c);});
-const groupOrder=['A','B','C'];
 const groupClass={A:'group-a',B:'group-b',C:'group-c'};
 const groupLabel={A:'A — 80% выручки',B:'B — 15% выручки',C:'C — 5% выручки'};
-groupOrder.forEach(g=>{
+['A','B','C'].forEach(g=>{
 const clients=groups[g];
 if(!clients.length)return;
 const tDeals=clients.reduce((s,c)=>s+c.deals,0);
@@ -801,8 +809,7 @@ const tRev=clients.reduce((s,c)=>s+c.revenue,0);
 const totalLeads=filteredDeals.length;
 const convFromAll=totalLeads>0?((tClosed/totalLeads)*100).toFixed(1):'0.0';
 const avgCheck=tClosed>0?tRev/tClosed:0;
-const trG=document.createElement('tr');
-trG.className=`clickable ${groupClass[g]} border-b`;
+const trG=document.createElement('tr');trG.className=`clickable ${groupClass[g]} border-b`;
 const isOpen=abcGroupOpen[g];
 trG.innerHTML=`<td class="px-2 py-3 font-bold text-gray-800"><span class="expand-icon ${isOpen?'open':''}">▶</span>${groupLabel[g]}</td><td class="px-2 py-3 font-bold text-gray-800">${clients.length} кли.</td><td class="px-2 py-3 text-right font-bold text-gray-800">${tDeals}</td><td class="px-2 py-3 text-right font-bold text-gray-800">${tClosed}</td><td class="px-2 py-3 text-right font-bold text-indigo-700">${convFromAll}%</td><td class="px-2 py-3 text-right font-bold text-green-700">${fmtMoney(tRev)}</td><td class="px-2 py-3 text-right font-bold text-gray-800">${fmtMoney(avgCheck)}</td><td class="px-2 py-3"></td><td class="px-2 py-3"></td><td class="px-2 py-3"></td>`;
 trG.onclick=()=>{abcGroupOpen[g]=!abcGroupOpen[g];renderABCTable();};
@@ -812,8 +819,7 @@ const sorted=[...clients].sort((a,b)=>{let va=a[currentSortKey],vb=b[currentSort
 sorted.forEach(c=>{
 const abcClass=c.abc==='A'?'a-group':c.abc==='B'?'b-group':'c-group';
 const isExp=abcClientOpen[c.client];
-const tr=document.createElement('tr');
-tr.className='clickable border-b hover:bg-white/60';
+const tr=document.createElement('tr');tr.className='clickable border-b hover:bg-white/60';
 tr.innerHTML=`<td class="px-2 py-2"><span class="chip ${abcClass}">${c.abc}</span></td><td class="px-2 py-2 font-medium text-gray-900 pl-4"><span class="expand-icon ${isExp?'open':''}">▶</span>${c.client}</td><td class="px-2 py-2 text-right text-gray-600">${c.deals}</td><td class="px-2 py-2 text-right text-gray-600">${c.closedDeals}</td><td class="px-2 py-2 text-right text-gray-600">${c.conversion}</td><td class="px-2 py-2 text-right font-bold text-green-700">${fmtMoney(c.revenue)}</td><td class="px-2 py-2 text-right text-gray-700">${fmtMoney(c.avgCheck)}</td><td class="px-2 py-2 text-right text-gray-600">${c.avgResp}</td><td class="px-2 py-2 text-right text-gray-600">${c.avgCyc}</td><td class="px-2 py-2 text-right text-gray-600">${c.avgGap}</td>`;
 tr.onclick=(e)=>{e.stopPropagation();abcClientOpen[c.client]=!abcClientOpen[c.client];renderABCTable();};
 tbody.appendChild(tr);
@@ -853,21 +859,11 @@ tr.onclick=()=>{iwClientOpen[r.client]=!iwClientOpen[r.client];renderInWork();};
 tbody.appendChild(tr);
 if(isExp)renderDealRows(r.dealsList,tbody,4);
 });
-if(!iwShowAll&&sorted.length>IW_LIMIT){
-const trBtn=document.createElement('tr');
-trBtn.innerHTML=`<td colspan="4" class="text-center py-3"><button class="text-sm text-indigo-600 hover:underline font-medium" onclick="iwShowAll=true;renderInWork();">Показать все ${sorted.length} клиентов (скрыто ${sorted.length-IW_LIMIT})</button></td>`;
-tbody.appendChild(trBtn);
-} else if(iwShowAll&&sorted.length>IW_LIMIT){
-const trBtn=document.createElement('tr');
-trBtn.innerHTML=`<td colspan="4" class="text-center py-3"><button class="text-sm text-gray-500 hover:underline" onclick="iwShowAll=false;renderInWork();">Свернуть до 20</button></td>`;
-tbody.appendChild(trBtn);
-}
+if(!iwShowAll&&sorted.length>IW_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="4" class="text-center py-3"><button class="text-sm text-indigo-600 hover:underline font-medium" onclick="iwShowAll=true;renderInWork();">Показать все ${sorted.length} клиентов (скрыто ${sorted.length-IW_LIMIT})</button></td>`;tbody.appendChild(trBtn);}
+else if(iwShowAll&&sorted.length>IW_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="4" class="text-center py-3"><button class="text-sm text-gray-500 hover:underline" onclick="iwShowAll=false;renderInWork();">Свернуть до 20</button></td>`;tbody.appendChild(trBtn);}
 }
 function renderBudgetCorridors(){
-const corridors=[
-{name:'до 100 тыс',min:0,max:100000},{name:'100 – 500 тыс',min:100000,max:500000},
-{name:'500 тыс – 1 млн',min:500000,max:1000000},{name:'более 1 млн',min:1000000,max:Infinity}
-];
+const corridors=[{name:'до 100 тыс',min:0,max:100000},{name:'100 – 500 тыс',min:100000,max:500000},{name:'500 тыс – 1 млн',min:500000,max:1000000},{name:'более 1 млн',min:1000000,max:Infinity}];
 const clientTotalLTV={};
 filteredDeals.forEach(d=>{if(!clientTotalLTV[d.client])clientTotalLTV[d.client]=0;if(isWon(d))clientTotalLTV[d.client]+=d.amount;});
 const tbody=document.getElementById('bc-table-body');tbody.innerHTML='';
@@ -876,33 +872,14 @@ const dealsInCorridor=filteredDeals.filter(d=>d.amount>=corridor.min&&d.amount<c
 const clientMap={};
 dealsInCorridor.forEach(d=>{
 if(!clientMap[d.client])clientMap[d.client]={client:d.client,deals:0,budget:0,success:0,successRevenue:0,dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[],closedDates:[]};
-clientMap[d.client].deals+=1;
-clientMap[d.client].budget+=d.amount;
-clientMap[d.client].dealsList.push(d);
-if(isWon(d)){
-clientMap[d.client].success+=1;
-clientMap[d.client].successRevenue+=d.amount;
-if(d.created&&d.closed){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[d.client].cycleTimes.push(cy);}
-}
+clientMap[d.client].deals+=1;clientMap[d.client].budget+=d.amount;clientMap[d.client].dealsList.push(d);
+if(isWon(d)){clientMap[d.client].success+=1;clientMap[d.client].successRevenue+=d.amount;if(d.created&&d.closed){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[d.client].cycleTimes.push(cy);}}
 if(d.created&&d.changed&&baseStage(d)!=='Новый'&&baseStage(d)!=='Неразобранное'){const h=(d.changed-d.created)/3600000;if(h>=0&&h<720)clientMap[d.client].responseTimes.push(h);}
 if((isWon(d)||isLost(d))&&d.closed)clientMap[d.client].closedDates.push(d.closed);
 });
-Object.values(clientMap).forEach(c=>{
-const dates=c.closedDates.sort((a,b)=>a-b);
-for(let i=1;i<dates.length;i++){const g=(dates[i]-dates[i-1])/86400000;if(g>=0)c.dealGaps.push(g);}
-});
-const clients=Object.values(clientMap).map(c=>({
-...c,
-avgCheck:c.success>0?(c.successRevenue/c.success):0,
-avgResp:c.responseTimes.length?(c.responseTimes.reduce((a,b)=>a+b,0)/c.responseTimes.length).toFixed(1):'N/A',
-avgCyc:c.cycleTimes.length?(c.cycleTimes.reduce((a,b)=>a+b,0)/c.cycleTimes.length).toFixed(1):'N/A',
-avgGap:c.dealGaps.length?(c.dealGaps.reduce((a,b)=>a+b,0)/c.dealGaps.length).toFixed(1):'N/A'
-}));
-if(!clients.length){
-const tr=document.createElement('tr');tr.className='bg-gray-50';
-tr.innerHTML=`<td class="px-2 py-2 font-semibold text-gray-700" colspan="11">${corridor.name} — нет сделок</td>`;
-tbody.appendChild(tr);return;
-}
+Object.values(clientMap).forEach(c=>{const dates=c.closedDates.sort((a,b)=>a-b);for(let i=1;i<dates.length;i++){const g=(dates[i]-dates[i-1])/86400000;if(g>=0)c.dealGaps.push(g);}});
+const clients=Object.values(clientMap).map(c=>({...c,avgCheck:c.success>0?(c.successRevenue/c.success):0,avgResp:c.responseTimes.length?(c.responseTimes.reduce((a,b)=>a+b,0)/c.responseTimes.length).toFixed(1):'N/A',avgCyc:c.cycleTimes.length?(c.cycleTimes.reduce((a,b)=>a+b,0)/c.cycleTimes.length).toFixed(1):'N/A',avgGap:c.dealGaps.length?(c.dealGaps.reduce((a,b)=>a+b,0)/c.dealGaps.length).toFixed(1):'N/A'}));
+if(!clients.length){const tr=document.createElement('tr');tr.className='bg-gray-50';tr.innerHTML=`<td class="px-2 py-2 font-semibold text-gray-700" colspan="11">${corridor.name} — нет сделок</td>`;tbody.appendChild(tr);return;}
 const tDeals=clients.reduce((s,c)=>s+c.deals,0);
 const tBudget=clients.reduce((s,c)=>s+c.budget,0);
 const tSuccess=clients.reduce((s,c)=>s+c.success,0);
@@ -911,8 +888,7 @@ const tLtv=clients.reduce((s,c)=>s+(clientTotalLTV[c.client]||0),0);
 const tConv=tDeals>0?((tSuccess/tDeals)*100).toFixed(1):'0.0';
 const tAvgCheck=tSuccess>0?(tSuccessRev/tSuccess):0;
 const isOpen=bcGroupOpen[corridor.name];
-const trG=document.createElement('tr');
-trG.className='clickable bg-indigo-50 border-b';
+const trG=document.createElement('tr');trG.className='clickable bg-indigo-50 border-b';
 trG.innerHTML=`<td class="px-2 py-3 font-bold text-gray-800"><span class="expand-icon ${isOpen?'open':''}">▶</span>${corridor.name}</td><td class="px-2 py-3 font-bold text-gray-800">${clients.length} кли.</td><td class="px-2 py-3 text-right font-bold text-gray-800">${tDeals}</td><td class="px-2 py-3 text-right font-bold text-gray-800">${fmtMoney(tBudget)}</td><td class="px-2 py-3 text-right font-bold text-gray-800">${fmtMoney(tLtv)}</td><td class="px-2 py-3 text-right font-bold text-gray-800">${tSuccess}</td><td class="px-2 py-3 text-right font-bold text-indigo-700">${tConv}%</td><td class="px-2 py-3 text-right font-bold text-green-700">${fmtMoney(tAvgCheck)}</td><td class="px-2 py-3"></td><td class="px-2 py-3"></td><td class="px-2 py-3"></td>`;
 trG.onclick=()=>{bcGroupOpen[corridor.name]=!bcGroupOpen[corridor.name];renderBudgetCorridors();};
 tbody.appendChild(trG);
@@ -946,17 +922,14 @@ const r=reasonOf(d)||'Не указана';
 if(!reasonMap[r])reasonMap[r]={reason:r,deals:0,budget:0,clients:{}};
 reasonMap[r].deals+=1;reasonMap[r].budget+=d.amount;
 if(!reasonMap[r].clients[d.client])reasonMap[r].clients[d.client]={client:d.client,count:0,budget:0,dealsList:[]};
-reasonMap[r].clients[d.client].count+=1;
-reasonMap[r].clients[d.client].budget+=d.amount;
-reasonMap[r].clients[d.client].dealsList.push(d);
+reasonMap[r].clients[d.client].count+=1;reasonMap[r].clients[d.client].budget+=d.amount;reasonMap[r].clients[d.client].dealsList.push(d);
 });
 let reasons=Object.values(reasonMap).map(r=>({...r,clientCount:Object.keys(r.clients).length,clients:Object.values(r.clients),share:(r.deals/total*100).toFixed(1)}));
 reasons.sort((a,b)=>b.deals-a.deals);
 const toShow=clShowAll?reasons:reasons.slice(0,CL_LIMIT);
 toShow.forEach(rr=>{
 const isOpen=clReasonOpen[rr.reason];
-const trG=document.createElement('tr');
-trG.className='clickable group-err border-b';
+const trG=document.createElement('tr');trG.className='clickable group-err border-b';
 trG.innerHTML=`<td class="px-3 py-3 font-bold text-red-900"><span class="expand-icon ${isOpen?'open':''}">▶</span>${rr.reason}</td><td class="px-3 py-3 text-right font-bold text-gray-800">${rr.clientCount}</td><td class="px-3 py-3 text-right font-bold text-gray-800">${rr.deals}</td><td class="px-3 py-3 text-right font-bold text-gray-800">${fmtMoney(rr.budget)}</td><td class="px-3 py-3 text-right font-bold text-red-700">${rr.share}%</td>`;
 trG.onclick=()=>{clReasonOpen[rr.reason]=!clReasonOpen[rr.reason];renderClosed();};
 tbody.appendChild(trG);
@@ -972,236 +945,251 @@ if(isExp)renderDealRows(c.dealsList,tbody,5);
 });
 }
 });
-if(!clShowAll&&reasons.length>CL_LIMIT){
-const trBtn=document.createElement('tr');
-trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-red-600 hover:underline font-medium" onclick="clShowAll=true;renderClosed();">Показать все ${reasons.length} причин (скрыто ${reasons.length-CL_LIMIT})</button></td>`;
-tbody.appendChild(trBtn);
-} else if(clShowAll&&reasons.length>CL_LIMIT){
-const trBtn=document.createElement('tr');
-trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-gray-500 hover:underline" onclick="clShowAll=false;renderClosed();">Свернуть до 20</button></td>`;
-tbody.appendChild(trBtn);
-}
+if(!clShowAll&&reasons.length>CL_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-red-600 hover:underline font-medium" onclick="clShowAll=true;renderClosed();">Показать все ${reasons.length} причин (скрыто ${reasons.length-CL_LIMIT})</button></td>`;tbody.appendChild(trBtn);}
+else if(clShowAll&&reasons.length>CL_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-gray-500 hover:underline" onclick="clShowAll=false;renderClosed();">Свернуть до 20</button></td>`;tbody.appendChild(trBtn);}
 }
 // ===== ИСТОЧНИКИ =====
 function renderSources(){
-const year = document.getElementById('src-year').value;
-const month = document.getElementById('src-month').value;
-const groupFilter = document.getElementById('src-group-filter').value;
-let deals = filteredDeals;
-if(year) deals = deals.filter(d => d.year === parseInt(year));
-if(month) deals = deals.filter(d => d.month === parseInt(month));
-if(groupFilter) deals = deals.filter(d => d.sourceGroup === groupFilter);
+const year=document.getElementById('src-year').value;
+const month=document.getElementById('src-month').value;
+const groupFilter=document.getElementById('src-group-filter').value;
+let deals=filteredDeals;
+if(year)deals=deals.filter(d=>d.year===parseInt(year));
+if(month)deals=deals.filter(d=>d.month===parseInt(month));
+if(groupFilter)deals=deals.filter(d=>d.sourceGroup===groupFilter);
+lastSourceDeals=deals;
 renderSourceGroupsTable(deals);
 renderSourcesLineChart(deals);
 renderSourcesDetail(deals);
 }
 function renderSourceGroupsTable(deals){
-const byGroup = {};
-deals.forEach(d => {
-const g = d.sourceGroup || 'Не указан';
-if(!byGroup[g]) byGroup[g] = {leads:0,budget:0,won:0,wonBudget:0,lost:0,lostBudget:0};
-byGroup[g].leads++;
-byGroup[g].budget += d.amount || 0;
-if(isWon(d)){byGroup[g].won++;byGroup[g].wonBudget += d.amount || 0;}
-if(isLost(d)){byGroup[g].lost++;byGroup[g].lostBudget += d.amount || 0;}
+const byGroup={};
+deals.forEach(d=>{
+const g=d.sourceGroup||'Не указан';
+if(!byGroup[g])byGroup[g]={leads:0,budget:0,won:0,wonBudget:0,lost:0,lostBudget:0,bySource:{}};
+byGroup[g].leads++;byGroup[g].budget+=d.amount||0;
+if(isWon(d)){byGroup[g].won++;byGroup[g].wonBudget+=d.amount||0;}
+if(isLost(d)){byGroup[g].lost++;byGroup[g].lostBudget+=d.amount||0;}
+const s=d.source||'Не указан';
+if(!byGroup[g].bySource[s])byGroup[g].bySource[s]={leads:0,budget:0,won:0,wonBudget:0,lost:0,lostBudget:0};
+byGroup[g].bySource[s].leads++;byGroup[g].bySource[s].budget+=d.amount||0;
+if(isWon(d)){byGroup[g].bySource[s].won++;byGroup[g].bySource[s].wonBudget+=d.amount||0;}
+if(isLost(d)){byGroup[g].bySource[s].lost++;byGroup[g].bySource[s].lostBudget+=d.amount||0;}
 });
-const tbody = document.getElementById('source-groups-table-body');
-tbody.innerHTML = '';
-Object.keys(byGroup).sort((a,b) => byGroup[b].leads - byGroup[a].leads).forEach(g => {
-const st = byGroup[g];
-const conv = st.leads > 0 ? ((st.won/st.leads)*100).toFixed(1) : '0.0';
-const tr = document.createElement('tr');
-tr.className = 'border-b hover:bg-gray-50';
-tr.innerHTML = `<td class="px-3 py-2 font-medium text-gray-900">${g}</td><td class="px-3 py-2 text-right">${st.leads}</td><td class="px-3 py-2 text-right">${fmtMoney(st.budget)}</td><td class="px-3 py-2 text-right text-green-700">${st.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(st.wonBudget)}</td><td class="px-3 py-2 text-right text-red-700">${st.lost}</td><td class="px-3 py-2 text-right text-red-700">${fmtMoney(st.lostBudget)}</td><td class="px-3 py-2 text-right font-bold text-indigo-700">${conv}%</td>`;
+const tbody=document.getElementById('source-groups-table-body');
+tbody.innerHTML='';
+Object.keys(byGroup).sort((a,b)=>byGroup[b].leads-byGroup[a].leads).forEach(g=>{
+const st=byGroup[g];
+const conv=st.leads>0?((st.won/st.leads)*100).toFixed(1):'0.0';
+const isOpen=srcGroupOpen[g];
+const tr=document.createElement('tr');
+tr.className='clickable border-b hover:bg-gray-50';
+tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-900"><span class="expand-icon ${isOpen?'open':''}">▶</span>${g}</td><td class="px-3 py-2 text-right">${st.leads}</td><td class="px-3 py-2 text-right">${fmtMoney(st.budget)}</td><td class="px-3 py-2 text-right text-green-700">${st.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(st.wonBudget)}</td><td class="px-3 py-2 text-right text-red-700">${st.lost}</td><td class="px-3 py-2 text-right text-red-700">${fmtMoney(st.lostBudget)}</td><td class="px-3 py-2 text-right font-bold text-indigo-700">${conv}%</td>`;
+tr.onclick=()=>{srcGroupOpen[g]=!srcGroupOpen[g];renderSourceGroupsTable(lastSourceDeals);};
 tbody.appendChild(tr);
+if(isOpen){
+Object.entries(st.bySource).sort((a,b)=>b[1].leads-a[1].leads).forEach(([src,ss])=>{
+const sconv=ss.leads>0?((ss.won/ss.leads)*100).toFixed(1):'0.0';
+const tr2=document.createElement('tr');
+tr2.className='sub-row border-b';
+tr2.innerHTML=`<td class="px-3 py-1.5 pl-8 text-sm text-gray-600">↳ ${src}</td><td class="px-3 py-1.5 text-right text-sm">${ss.leads}</td><td class="px-3 py-1.5 text-right text-sm">${fmtMoney(ss.budget)}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${ss.won}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${fmtMoney(ss.wonBudget)}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${ss.lost}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${fmtMoney(ss.lostBudget)}</td><td class="px-3 py-1.5 text-right text-sm font-semibold text-indigo-700">${sconv}%</td>`;
+tbody.appendChild(tr2);
+});
+}
 });
 }
 function renderSourcesLineChart(deals){
-const byMonth = {};
-deals.forEach(d => {
-const key = `${d.year}-${String(d.month).padStart(2,'0')}`;
-if(!byMonth[key]) byMonth[key] = {leads:0,budget:0,won:0,wonBudget:0};
-byMonth[key].leads++;
-byMonth[key].budget += d.amount || 0;
-if(isWon(d)){byMonth[key].won++;byMonth[key].wonBudget += d.amount || 0;}
+if(!deals)deals=lastSourceDeals;
+const byMonth={};
+deals.forEach(d=>{
+const key=`${d.year}-${String(d.month).padStart(2,'0')}`;
+if(!byMonth[key])byMonth[key]={leads:0,budget:0,won:0,wonBudget:0};
+byMonth[key].leads++;byMonth[key].budget+=d.amount||0;
+if(isWon(d)){byMonth[key].won++;byMonth[key].wonBudget+=d.amount||0;}
 });
-const sortedMonths = Object.keys(byMonth).sort();
-const labels = sortedMonths.map(m => {
-const [y,mo] = m.split('-');
-return `${MONTH_NAMES[parseInt(mo)-1]} ${y}`;
-});
-const datasets = [];
-if(lineVisibility.leads) datasets.push({label:'Всего лидов',data:sortedMonths.map(m=>byMonth[m].leads),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.1)',tension:0.3,fill:false});
-if(lineVisibility.budget) datasets.push({label:'Бюджет лидов',data:sortedMonths.map(m=>byMonth[m].budget),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.1)',tension:0.3,fill:false,yAxisID:'y1'});
-if(lineVisibility.success) datasets.push({label:'Успех',data:sortedMonths.map(m=>byMonth[m].won),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',tension:0.3,fill:false});
-if(lineVisibility.successBudget) datasets.push({label:'Бюджет успеха',data:sortedMonths.map(m=>byMonth[m].wonBudget),borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.1)',tension:0.3,fill:false,yAxisID:'y1'});
-if(lineVisibility.avgCheck) datasets.push({label:'Средний чек успеха',data:sortedMonths.map(m=>byMonth[m].won>0?byMonth[m].wonBudget/byMonth[m].won:0),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,0.1)',tension:0.3,fill:false,yAxisID:'y1'});
-if(sourcesLineChart) sourcesLineChart.destroy();
-const ctx = document.getElementById('sourcesLineChart').getContext('2d');
-sourcesLineChart = new Chart(ctx, {
-type: 'line',
-data: { labels, datasets },
-options: {
-responsive: true,
-maintainAspectRatio: false,
-interaction: { mode: 'index', intersect: false },
-scales: {
-y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'Количество' } },
-y1: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Сумма (руб.)' } }
-}
-}
+const sortedMonths=Object.keys(byMonth).sort();
+const labels=sortedMonths.map(m=>{const[y,mo]=m.split('-');return `${MONTH_NAMES[parseInt(mo)-1]} ${y}`;});
+const datasets=[];
+if(lineVisibility.leads)datasets.push({label:'Всего лидов',data:sortedMonths.map(m=>byMonth[m].leads),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.1)',tension:0.3,fill:false,yAxisID:'y'});
+if(lineVisibility.budget)datasets.push({label:'Бюджет лидов',data:sortedMonths.map(m=>byMonth[m].budget),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.1)',tension:0.3,fill:false,yAxisID:'y1'});
+if(lineVisibility.success)datasets.push({label:'Успех',data:sortedMonths.map(m=>byMonth[m].won),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',tension:0.3,fill:false,yAxisID:'y'});
+if(lineVisibility.successBudget)datasets.push({label:'Бюджет успеха',data:sortedMonths.map(m=>byMonth[m].wonBudget),borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.1)',tension:0.3,fill:false,yAxisID:'y1'});
+if(lineVisibility.avgCheck)datasets.push({label:'Средний чек успеха',data:sortedMonths.map(m=>byMonth[m].won>0?Math.round(byMonth[m].wonBudget/byMonth[m].won):0),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,0.1)',tension:0.3,fill:false,yAxisID:'y1'});
+if(sourcesLineChart)sourcesLineChart.destroy();
+const ctx=document.getElementById('sourcesLineChart').getContext('2d');
+sourcesLineChart=new Chart(ctx,{
+type:'line',
+data:{labels,datasets},
+options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{type:'linear',display:true,position:'left',title:{display:true,text:'Количество'}},y1:{type:'linear',display:true,position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'Сумма (руб.)'}}}}
 });
 }
+const SRC_COL_DEFS={
+group:{label:'Группа',align:'text-left'},
+source:{label:'Источник',align:'text-left'},
+deals:{label:'Сделок',align:'text-right'},
+won:{label:'Успешных',align:'text-right'},
+budgetWon:{label:'Бюджет успеха',align:'text-right'},
+avgCheck:{label:'Ср. чек успеха',align:'text-right'},
+conv:{label:'Конверсия',align:'text-right'}
+};
 function renderSourcesDetail(deals){
-const bySource = {};
-deals.forEach(d => {
-const s = d.source || 'Не указан';
-const g = d.sourceGroup || 'Не указан';
-if(!bySource[s]) bySource[s] = {group:g,deals:0,won:0,revenue:0,dealsList:[]};
-bySource[s].deals++;
-bySource[s].dealsList.push(d);
-if(isWon(d)){bySource[s].won++;bySource[s].revenue += d.amount || 0;}
+const l1key=srcColOrder.find(k=>k==='group'||k==='source');
+const l2key=l1key==='group'?'source':'group';
+const tree={};
+deals.forEach(d=>{
+const v1=(l1key==='group'?d.sourceGroup:d.source)||'Не указан';
+const v2=(l2key==='group'?d.sourceGroup:d.source)||'Не указан';
+if(!tree[v1])tree[v1]={};
+if(!tree[v1][v2])tree[v1][v2]={deals:0,won:0,budgetWon:0,list:[]};
+const n=tree[v1][v2];n.deals++;n.list.push(d);
+if(isWon(d)){n.won++;n.budgetWon+=d.amount||0;}
 });
-const tbody = document.getElementById('sources-detail-body');
-tbody.innerHTML = '';
-const sortedSources = Object.entries(bySource).sort((a,b) => b[1].deals - a[1].deals);
-let currentGroup = null;
-sortedSources.forEach(([source, st]) => {
-if(st.group !== currentGroup){
-currentGroup = st.group;
-const trGroup = document.createElement('tr');
-trGroup.className = 'bg-gray-100 font-bold';
-trGroup.innerHTML = `<td colspan="6" class="px-3 py-2 text-gray-800">${st.group}</td>`;
-tbody.appendChild(trGroup);
-}
-const conv = st.deals > 0 ? ((st.won/st.deals)*100).toFixed(1) : '0.0';
-const tr = document.createElement('tr');
-tr.className = 'border-b hover:bg-gray-50';
-tr.innerHTML = `<td class="px-3 py-2 font-medium text-gray-900">${source}</td><td class="px-3 py-2 text-gray-600">${st.group}</td><td class="px-3 py-2 text-right">${st.deals}</td><td class="px-3 py-2 text-right text-green-700">${st.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(st.revenue)}</td><td class="px-3 py-2 text-right font-bold text-indigo-700">${conv}%</td>`;
+const head=document.getElementById('sources-detail-head');
+head.innerHTML=srcColOrder.map(k=>`<th draggable="true" data-key="${k}" class="th-drag px-3 py-2 ${SRC_COL_DEFS[k].align} font-semibold text-gray-600" title="Перетащите, чтобы изменить порядок">${SRC_COL_DEFS[k].label} ⇅</th>`).join('');
+head.querySelectorAll('th').forEach(th=>{
+th.addEventListener('dragstart',e=>{srcDragKey=th.dataset.key;th.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+th.addEventListener('dragend',()=>{th.classList.remove('dragging');});
+th.addEventListener('dragover',e=>e.preventDefault());
+th.addEventListener('drop',e=>{e.preventDefault();const target=th.dataset.key;if(!srcDragKey||srcDragKey===target)return;const arr=srcColOrder.filter(k=>k!==srcDragKey);const idx=arr.indexOf(target);arr.splice(idx+1,0,srcDragKey);srcColOrder=arr;renderSourcesDetail(lastSourceDeals);});
+});
+const tbody=document.getElementById('sources-detail-body');
+tbody.innerHTML='';
+const cellFor=(node,v1,v2,key)=>{
+if(key==='group')return v1;
+if(key==='source')return v2;
+if(key==='deals')return node.deals;
+if(key==='won')return `<span class="text-green-700">${node.won}</span>`;
+if(key==='budgetWon')return `<span class="text-green-700">${fmtMoney(node.budgetWon)}</span>`;
+if(key==='avgCheck')return node.won>0?fmtMoney(node.budgetWon/node.won):'—';
+if(key==='conv')return `<span class="font-bold text-indigo-700">${node.deals>0?((node.won/node.deals)*100).toFixed(1):'0.0'}%</span>`;
+return '';
+};
+Object.keys(tree).sort().forEach(v1=>{
+const l2keys=Object.keys(tree[v1]);
+const tot={deals:0,won:0,budgetWon:0};
+l2keys.forEach(k=>{tot.deals+=tree[v1][k].deals;tot.won+=tree[v1][k].won;tot.budgetWon+=tree[v1][k].budgetWon;});
+const trH=document.createElement('tr');
+trH.className='bg-gray-100 font-bold';
+const label1=l1key==='group'?v1:v1;
+trH.innerHTML=`<td colspan="${srcColOrder.length}" class="px-3 py-2 text-gray-800">${label1} · ${tot.deals} сделок</td>`;
+tbody.appendChild(trH);
+l2keys.sort().forEach(v2=>{
+const node=tree[v1][v2];
+const keyOpen=v1+'|'+v2;
+const isOpen=srcOpen[keyOpen];
+const tr=document.createElement('tr');
+tr.className='clickable border-b hover:bg-gray-50';
+tr.innerHTML=srcColOrder.map(k=>{
+let val=cellFor(node,v1,v2,k);
+if(k===l2key)val=`<span class="expand-icon ${isOpen?'open':''}">▶</span>`+val;
+return `<td class="px-3 py-2 text-sm">${val}</td>`;
+}).join('');
+tr.onclick=()=>{srcOpen[keyOpen]=!srcOpen[keyOpen];renderSourcesDetail(lastSourceDeals);};
 tbody.appendChild(tr);
+if(isOpen){
+node.list.forEach(d=>{
+const trD=document.createElement('tr');
+trD.className='deal-row';
+const dateStr=d.created?new Date(d.created).toLocaleDateString('ru-RU'):'-';
+trD.innerHTML=`<td colspan="${srcColOrder.length}" class="pl-12"><div class="flex flex-wrap items-center gap-3 py-1 text-xs"><span class="font-mono font-bold text-indigo-700">#${d.id||'—'}</span><span class="text-gray-700">${d.client||'—'}</span><span class="text-gray-500">[${baseStage(d)}]</span><span class="text-gray-500">${fmtMoney(d.amount)}</span><span class="text-gray-400">${dateStr}</span>${isWon(d)?'<span class="chip ok">успех</span>':isLost(d)?`<span class="chip err">отказ: ${reasonOf(d)||'без причины'}</span>`:''}</div></td>`;
+tbody.appendChild(trD);
 });
 }
-// ===== РЕГИОНЫ =====
+});
+});
+}
+// ===== РЕГИОНЫ (по городам) =====
 function renderRegions(){
-const year = document.getElementById('reg-year').value;
-const month = document.getElementById('reg-month').value;
-const regionFilter = document.getElementById('reg-region-filter').value;
-let deals = filteredDeals;
-if(year) deals = deals.filter(d => d.year === parseInt(year));
-if(month) deals = deals.filter(d => d.month === parseInt(month));
-if(regionFilter) deals = deals.filter(d => d.region === regionFilter);
-const stats = {};
-let moscow = 0, other = 0, total = 0;
-deals.forEach(d => {
-let r = (d.region || 'Не указан').trim();
-if(!r) r = 'Не указан';
-if(!stats[r]) stats[r] = {count:0,won:0,sumWon:0};
-stats[r].count++;
-if(isWon(d)){stats[r].won++;stats[r].sumWon += d.amount || 0;}
+const year=document.getElementById('reg-year').value;
+const month=document.getElementById('reg-month').value;
+const cityFilter=document.getElementById('reg-region-filter').value;
+let deals=filteredDeals;
+if(year)deals=deals.filter(d=>d.year===parseInt(year));
+if(month)deals=deals.filter(d=>d.month===parseInt(month));
+const stats={};
+let moscow=0,other=0,total=0;
+deals.forEach(d=>{
+const city=extractCity(d.region);
+if(cityFilter&&city!==cityFilter)return;
+if(!stats[city])stats[city]={count:0,won:0,sumWon:0};
+stats[city].count++;
+if(isWon(d)){stats[city].won++;stats[city].sumWon+=d.amount||0;}
 total++;
-if(r === 'Москва') moscow++; else other++;
+if(city==='Москва')moscow++;else other++;
 });
-if(regionMoscowChart) regionMoscowChart.destroy();
-const ctx1 = document.getElementById('regionMoscowChart').getContext('2d');
-regionMoscowChart = new Chart(ctx1, {
-type: 'doughnut',
-data: {
-labels: ['Москва', 'Другие регионы'],
-datasets: [{data:[moscow,other],backgroundColor:['#2563eb','#9ca3af'],borderWidth:0}]
-},
-options: {
-responsive: true,
-maintainAspectRatio: false,
-plugins: {
-legend: {position:'bottom'},
-tooltip: {callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed} (${total?(ctx.parsed/total*100).toFixed(1):0}%)`}}
-}
-}
+if(regionMoscowChart)regionMoscowChart.destroy();
+regionMoscowChart=new Chart(document.getElementById('regionMoscowChart'),{
+type:'doughnut',
+data:{labels:['Москва','Другие города'],datasets:[{data:[moscow,other],backgroundColor:['#2563eb','#9ca3af'],borderWidth:0}]},
+options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed} (${total?(ctx.parsed/total*100).toFixed(1):0}%)`}}}}
 });
-const sorted = Object.entries(stats).sort((a,b) => b[1].count - a[1].count);
-const top10 = sorted.slice(0,10);
-if(regionTopChart) regionTopChart.destroy();
-const ctx2 = document.getElementById('regionTopChart').getContext('2d');
-regionTopChart = new Chart(ctx2, {
-type: 'bar',
-data: {labels:top10.map(x=>x[0]),datasets:[{label:'Сделок',data:top10.map(x=>x[1].count),backgroundColor:'#10b981',borderRadius:4}]},
-options: {indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+const sorted=Object.entries(stats).filter(x=>x[0]!=='Не указан').sort((a,b)=>b[1].count-a[1].count);
+const top10=sorted.slice(0,10);
+if(regionTopChart)regionTopChart.destroy();
+regionTopChart=new Chart(document.getElementById('regionTopChart'),{
+type:'bar',
+data:{labels:top10.map(x=>x[0]),datasets:[{label:'Сделок',data:top10.map(x=>x[1].count),backgroundColor:'#10b981',borderRadius:4}]},
+options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
 });
-const tbody = document.getElementById('region-table-body');
-tbody.innerHTML = '';
-sorted.forEach(([region, st]) => {
-const pct = total ? (st.count/total*100).toFixed(1) : 0;
-const tr = document.createElement('tr');
-tr.className = 'border-b hover:bg-gray-50';
-tr.innerHTML = `<td class="px-3 py-2 font-medium text-gray-900">${region}</td><td class="px-3 py-2 text-right">${st.count}</td><td class="px-3 py-2 text-right">${pct}%</td><td class="px-3 py-2 text-right text-green-700">${st.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(st.sumWon)}</td>`;
+const tbody=document.getElementById('region-table-body');
+tbody.innerHTML='';
+sorted.concat(Object.entries(stats).filter(x=>x[0]==='Не указан')).forEach(([city,st])=>{
+const pct=total?(st.count/total*100).toFixed(1):0;
+const tr=document.createElement('tr');
+tr.className='border-b hover:bg-gray-50';
+tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-900">${city}</td><td class="px-3 py-2 text-right">${st.count}</td><td class="px-3 py-2 text-right">${pct}%</td><td class="px-3 py-2 text-right text-green-700">${st.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(st.sumWon)}</td>`;
 tbody.appendChild(tr);
 });
 }
-// ===== ТОВАРЫ И УСЛУГИ =====
+// ===== ТОВАРЫ =====
 function renderProducts(){
-const year = document.getElementById('prod-year').value;
-const month = document.getElementById('prod-month').value;
-const productFilter = document.getElementById('prod-product-filter').value;
-let deals = filteredDeals;
-if(year) deals = deals.filter(d => d.year === parseInt(year));
-if(month) deals = deals.filter(d => d.month === parseInt(month));
-if(productFilter) deals = deals.filter(d => d.product === productFilter);
-const stats = {};
-deals.forEach(d => {
-let p = (d.product || 'Не указан').trim();
-if(!p) p = 'Не указан';
-if(!stats[p]) stats[p] = {count:0,won:0,sumWon:0};
+const year=document.getElementById('prod-year').value;
+const month=document.getElementById('prod-month').value;
+const productFilter=document.getElementById('prod-product-filter').value;
+let deals=filteredDeals;
+if(year)deals=deals.filter(d=>d.year===parseInt(year));
+if(month)deals=deals.filter(d=>d.month===parseInt(month));
+if(productFilter)deals=deals.filter(d=>d.product===productFilter);
+const stats={};
+deals.forEach(d=>{
+let p=(d.product||'Не указан').trim();if(!p)p='Не указан';
+if(!stats[p])stats[p]={count:0,won:0,sumWon:0};
 stats[p].count++;
-if(isWon(d)){stats[p].won++;stats[p].sumWon += d.amount || 0;}
+if(isWon(d)){stats[p].won++;stats[p].sumWon+=d.amount||0;}
 });
-const sorted = Object.entries(stats).sort((a,b) => b[1].sumWon - a[1].sumWon);
-const byRevenue = sorted.filter(x => x[1].sumWon > 0).slice(0,10);
-const byCount = Object.entries(stats).sort((a,b) => b[1].count - a[1].count).slice(0,10);
-const cut = s => s.length > 28 ? s.substring(0,28) + '…' : s;
-if(productsRevenueChart) productsRevenueChart.destroy();
-const ctx1 = document.getElementById('productsRevenueChart').getContext('2d');
-productsRevenueChart = new Chart(ctx1, {
-type: 'bar',
-data: {labels:byRevenue.map(x=>cut(x[0])),datasets:[{label:'Выручка',data:byRevenue.map(x=>x[1].sumWon),backgroundColor:'#f59e0b',borderRadius:4}]},
-options: {indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+const sorted=Object.entries(stats).sort((a,b)=>b[1].sumWon-a[1].sumWon);
+const byRevenue=sorted.filter(x=>x[1].sumWon>0).slice(0,10);
+const byCount=Object.entries(stats).sort((a,b)=>b[1].count-a[1].count).slice(0,10);
+const cut=s=>s.length>28?s.substring(0,28)+'…':s;
+if(productsRevenueChart)productsRevenueChart.destroy();
+productsRevenueChart=new Chart(document.getElementById('productsRevenueChart'),{
+type:'bar',
+data:{labels:byRevenue.map(x=>cut(x[0])),datasets:[{label:'Выручка',data:byRevenue.map(x=>x[1].sumWon),backgroundColor:'#f59e0b',borderRadius:4}]},
+options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
 });
-if(productsCountChart) productsCountChart.destroy();
-const ctx2 = document.getElementById('productsCountChart').getContext('2d');
-productsCountChart = new Chart(ctx2, {
-type: 'bar',
-data: {labels:byCount.map(x=>cut(x[0])),datasets:[{label:'Сделок',data:byCount.map(x=>x[1].count),backgroundColor:'#8b5cf6',borderRadius:4}]},
-options: {indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+if(productsCountChart)productsCountChart.destroy();
+productsCountChart=new Chart(document.getElementById('productsCountChart'),{
+type:'bar',
+data:{labels:byCount.map(x=>cut(x[0])),datasets:[{label:'Сделок',data:byCount.map(x=>x[1].count),backgroundColor:'#8b5cf6',borderRadius:4}]},
+options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
 });
-const tbody = document.getElementById('products-table-body');
-tbody.innerHTML = '';
-sorted.forEach(([prod, st]) => {
-const tr = document.createElement('tr');
-tr.className = 'border-b hover:bg-gray-50';
-tr.innerHTML = `<td class="px-3 py-2 font-medium text-gray-900">${prod}</td><td class="px-3 py-2 text-right">${st.count}</td><td class="px-3 py-2 text-right text-green-700">${st.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(st.sumWon)}</td>`;
+const tbody=document.getElementById('products-table-body');
+tbody.innerHTML='';
+sorted.forEach(([prod,st])=>{
+const tr=document.createElement('tr');
+tr.className='border-b hover:bg-gray-50';
+tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-900">${prod}</td><td class="px-3 py-2 text-right">${st.count}</td><td class="px-3 py-2 text-right text-green-700">${st.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(st.sumWon)}</td>`;
 tbody.appendChild(tr);
 });
 }
 // ===== СРАВНЕНИЕ =====
-function getDealsForPeriod(year, month, seg){
-return RAW_DEALS.filter(d=>{
-if(d.segment!==seg)return false;
-if(year && d.year!==parseInt(year))return false;
-if(month && d.month!==parseInt(month))return false;
-return true;
-});
-}
-function getCorridor(amount){
-if(amount<100000) return 'до 100 тыс';
-if(amount<500000) return '100 – 500 тыс';
-if(amount<1000000) return '500 тыс – 1 млн';
-return 'более 1 млн';
-}
+function getDealsForPeriod(year,month,seg){return RAW_DEALS.filter(d=>{if(d.segment!==seg)return false;if(year&&d.year!==parseInt(year))return false;if(month&&d.month!==parseInt(month))return false;return true;});}
+function getCorridor(amount){if(amount<100000)return 'до 100 тыс';if(amount<500000)return '100 – 500 тыс';if(amount<1000000)return '500 тыс – 1 млн';return 'более 1 млн';}
 function buildAbcMap(deals){
 const clientMap={};
 deals.forEach(d=>{
 if(!clientMap[d.client])clientMap[d.client]={client:d.client,deals:0,closedDeals:0,revenue:0,dealsList:[]};
-clientMap[d.client].deals+=1;
-clientMap[d.client].dealsList.push(d);
+clientMap[d.client].deals+=1;clientMap[d.client].dealsList.push(d);
 if(isWon(d)){clientMap[d.client].closedDeals+=1;clientMap[d.client].revenue+=d.amount;}
 });
 const clientsArr=Object.values(clientMap).sort((a,b)=>b.revenue-a.revenue);
@@ -1211,7 +1199,7 @@ return clientsArr.reduce((map,c)=>{
 cum+=c.revenue;const pct=totalRevenue>0?cum/totalRevenue:0;
 let abc='C';if(pct<=0.80)abc='A';else if(pct<=0.95)abc='B';
 const avgCheck=c.closedDeals>0?c.revenue/c.closedDeals:0;
-map[c.client]={abc, revenue:c.revenue, deals:c.deals, closedDeals:c.closedDeals, avgCheck, dealsList:c.dealsList};
+map[c.client]={abc,revenue:c.revenue,deals:c.deals,closedDeals:c.closedDeals,avgCheck,dealsList:c.dealsList};
 return map;
 },{});
 }
@@ -1223,7 +1211,7 @@ const cd=deals.filter(d=>getCorridor(d.amount)===c);
 const clients=new Set(cd.map(d=>d.client));
 const budget=cd.reduce((s,d)=>s+d.amount,0);
 const success=cd.filter(isWon).length;
-result[c]={clients:clients.size, budget, success, deals:cd.length};
+result[c]={clients:clients.size,budget,success,deals:cd.length};
 });
 return result;
 }
@@ -1236,7 +1224,7 @@ const avgCheck=successDeals.length>0?(revSuccess/successDeals.length):0;
 const avgBudgetAll=totalLeads>0?(revSuccess/totalLeads):0;
 const lostDeals=deals.filter(isLost);
 const avgBudgetLost=lostDeals.length>0?(lostDeals.reduce((s,d)=>s+d.amount,0)/lostDeals.length):0;
-return { totalLeads, revSuccess, successDeals: successDeals.length, conv, avgCheck, avgBudgetAll, avgBudgetLost };
+return {totalLeads,revSuccess,successDeals:successDeals.length,conv,avgCheck,avgBudgetAll,avgBudgetLost};
 }
 function runCompare(){
 const y1=document.getElementById('cmp-year1').value;
@@ -1265,37 +1253,33 @@ document.getElementById('cmp-diff').className=`text-lg font-bold ${diff>0?'text-
 const f1=buildFunnelMetrics(deals1);
 const f2=buildFunnelMetrics(deals2);
 const funnelRows=[
-{label:'Всего лидов', v1:f1.totalLeads, v2:f2.totalLeads, fmt:v=>v.toLocaleString('ru-RU'), isCount:true},
-{label:'Выручка успешных', v1:f1.revSuccess, v2:f2.revSuccess, fmt:v=>fmtMoney(v)},
-{label:'Всего успешных сделок', v1:f1.successDeals, v2:f2.successDeals, fmt:v=>v.toLocaleString('ru-RU'), isCount:true},
-{label:'Конверсия', v1:f1.conv, v2:f2.conv, fmt:v=>v+'%', isPercent:true},
-{label:'Средний чек (по успешным)', v1:f1.avgCheck, v2:f2.avgCheck, fmt:v=>fmtMoney(v)},
-{label:'Средний бюджет (по всем лидам)', v1:f1.avgBudgetAll, v2:f2.avgBudgetAll, fmt:v=>fmtMoney(v)},
-{label:'Средний бюджет по неуспешным', v1:f1.avgBudgetLost, v2:f2.avgBudgetLost, fmt:v=>fmtMoney(v)}
+{label:'Всего лидов',v1:f1.totalLeads,v2:f2.totalLeads,fmt:v=>v.toLocaleString('ru-RU'),isCount:true},
+{label:'Выручка успешных',v1:f1.revSuccess,v2:f2.revSuccess,fmt:v=>fmtMoney(v)},
+{label:'Всего успешных сделок',v1:f1.successDeals,v2:f2.successDeals,fmt:v=>v.toLocaleString('ru-RU'),isCount:true},
+{label:'Конверсия',v1:f1.conv,v2:f2.conv,fmt:v=>v+'%',isPercent:true},
+{label:'Средний чек (по успешным)',v1:f1.avgCheck,v2:f2.avgCheck,fmt:v=>fmtMoney(v)},
+{label:'Средний бюджет (по всем лидам)',v1:f1.avgBudgetAll,v2:f2.avgBudgetAll,fmt:v=>fmtMoney(v)},
+{label:'Средний бюджет по неуспешным',v1:f1.avgBudgetLost,v2:f2.avgBudgetLost,fmt:v=>fmtMoney(v)}
 ];
 const funnelBody=document.getElementById('cmp-funnel-body');
 funnelBody.innerHTML='';
 funnelRows.forEach(r=>{
-let diffStr, diffClass, pctStr;
+let diffStr,diffClass,pctStr;
 if(r.isPercent){
 const d=parseFloat(r.v2)-parseFloat(r.v1);
 diffStr=(d>0?'+':'')+d.toFixed(1)+' п.п.';
 diffClass=d>0?'comp-up':d<0?'comp-down':'comp-same';
 const pct=r.v1>0?((d/parseFloat(r.v1))*100).toFixed(1):'0';
 pctStr=(pct>0?'+':'')+pct+'%';
-} else if(r.isCount){
+}else if(r.isCount){
 const d=r.v2-r.v1;
-if(d<0) diffStr='−'+r.fmt(Math.abs(d));
-else if(d>0) diffStr='+'+r.fmt(d);
-else diffStr='0';
+if(d<0)diffStr='−'+r.fmt(Math.abs(d));else if(d>0)diffStr='+'+r.fmt(d);else diffStr='0';
 diffClass=d>0?'comp-up':d<0?'comp-down':'comp-same';
 const pct=r.v1>0?((d/r.v1)*100).toFixed(1):'0';
 pctStr=(pct>0?'+':'')+pct+'%';
-} else {
+}else{
 const d=r.v2-r.v1;
-if(d<0) diffStr='−'+r.fmt(Math.abs(d));
-else if(d>0) diffStr='+'+r.fmt(d);
-else diffStr='0';
+if(d<0)diffStr='−'+r.fmt(Math.abs(d));else if(d>0)diffStr='+'+r.fmt(d);else diffStr='0';
 diffClass=d>0?'comp-up':d<0?'comp-down':'comp-same';
 const pct=r.v1>0?((d/r.v1)*100).toFixed(1):'0';
 pctStr=(pct>0?'+':'')+pct+'%';
@@ -1308,46 +1292,32 @@ funnelBody.appendChild(tr);
 const abc1=buildAbcMap(deals1);
 const abc2=buildAbcMap(deals2);
 const allClients=new Set([...Object.keys(abc1),...Object.keys(abc2)]);
-let newCount=0, lostCount=0, stayCount=0;
+let newCount=0,lostCount=0,stayCount=0;
 const rows=[];
 allClients.forEach(cl=>{
-const in1=abc1[cl], in2=abc2[cl];
-let status, statusClass;
+const in1=abc1[cl],in2=abc2[cl];
+let status,statusClass;
 if(!in1&&in2){status='+ Новый';statusClass='new-client';newCount++;}
 else if(in1&&!in2){status='− Потерян';statusClass='lost-client';lostCount++;}
 else{status='= Остался';statusClass='stay-client';stayCount++;}
 const corridor=in2?getCorridor(in2.revenue):(in1?getCorridor(in1.revenue):'-');
-rows.push({
-status, statusClass, client:cl, corridor,
-abc1:in1?in1.abc:'-', abc2:in2?in2.abc:'-',
-rev1:in1?in1.revenue:0, rev2:in2?in2.revenue:0,
-revDiff:(in2?in2.revenue:0)-(in1?in1.revenue:0),
-ltv:in2?in2.revenue:(in1?in1.revenue:0),
-deals:in2?in2.deals:(in1?in1.deals:0),
-avgCheck:in2?in2.avgCheck:(in1?in1.avgCheck:0),
-dealsList1:in1?in1.dealsList:[],
-dealsList2:in2?in2.dealsList:[]
+rows.push({status,statusClass,client:cl,corridor,abc1:in1?in1.abc:'-',abc2:in2?in2.abc:'-',rev1:in1?in1.revenue:0,rev2:in2?in2.revenue:0,revDiff:(in2?in2.revenue:0)-(in1?in1.revenue:0),ltv:in2?in2.revenue:(in1?in1.revenue:0),deals:in2?in2.deals:(in1?in1.deals:0),avgCheck:in2?in2.avgCheck:(in1?in1.avgCheck:0),dealsList1:in1?in1.dealsList:[],dealsList2:in2?in2.dealsList:[]});
 });
-});
-rows.sort((a,b)=>{
-const order={'+ Новый':0,'= Остался':1,'− Потерян':2};
-if(order[a.status]!==order[b.status])return order[a.status]-order[b.status];
-return b.rev2-a.rev2;
-});
+rows.sort((a,b)=>{const order={'+ Новый':0,'= Остался':1,'− Потерян':2};if(order[a.status]!==order[b.status])return order[a.status]-order[b.status];return b.rev2-a.rev2;});
 document.getElementById('cmp-new-clients').textContent=newCount;
 document.getElementById('cmp-lost-clients').textContent=lostCount;
 document.getElementById('cmp-stay-clients').textContent=stayCount;
 const tbody=document.getElementById('cmp-abc-body');
 tbody.innerHTML='';
-const statusGroups = [
-{ key: 'new', label: '+ Новый', class: 'new-client', rows: rows.filter(r=>r.status==='+ Новый') },
-{ key: 'stay', label: '= Остался', class: 'stay-client', rows: rows.filter(r=>r.status==='= Остался') },
-{ key: 'lost', label: '− Потерян', class: 'lost-client', rows: rows.filter(r=>r.status==='− Потерян') }
+const statusGroups=[
+{key:'new',label:'+ Новый',class:'new-client',rows:rows.filter(r=>r.status==='+ Новый')},
+{key:'stay',label:'= Остался',class:'stay-client',rows:rows.filter(r=>r.status==='= Остался')},
+{key:'lost',label:'− Потерян',class:'lost-client',rows:rows.filter(r=>r.status==='− Потерян')}
 ];
 statusGroups.forEach(group=>{
-if(!statusFilters[group.key]) return;
-if(group.rows.length===0) return;
-const isOpen = compareGroupOpen[group.key];
+if(!statusFilters[group.key])return;
+if(group.rows.length===0)return;
+const isOpen=compareGroupOpen[group.key];
 const trHeader=document.createElement('tr');
 trHeader.className='group-header bg-gray-100';
 trHeader.innerHTML=`<td colspan="11" class="px-3 py-2 font-bold text-gray-800"><span class="expand-icon ${isOpen?'open':''}">▶</span><span class="chip ${group.class}">${group.label}</span><span class="text-gray-600 ml-2">${group.rows.length} клиентов</span></td>`;
@@ -1355,10 +1325,7 @@ trHeader.onclick=()=>{compareGroupOpen[group.key]=!compareGroupOpen[group.key];r
 tbody.appendChild(trHeader);
 if(isOpen){
 const corridorGroups={};
-group.rows.forEach(r=>{
-if(!corridorGroups[r.corridor])corridorGroups[r.corridor]=[];
-corridorGroups[r.corridor].push(r);
-});
+group.rows.forEach(r=>{if(!corridorGroups[r.corridor])corridorGroups[r.corridor]=[];corridorGroups[r.corridor].push(r);});
 Object.keys(corridorGroups).forEach(corridor=>{
 const corridorRows=corridorGroups[corridor];
 const trCorridor=document.createElement('tr');
@@ -1381,7 +1348,7 @@ const bc2=buildBcMap(deals2);
 const bcBody=document.getElementById('cmp-bc-body');
 bcBody.innerHTML='';
 Object.keys(bc1).forEach(name=>{
-const c1=bc1[name], c2=bc2[name]||{clients:0,budget:0,success:0};
+const c1=bc1[name],c2=bc2[name]||{clients:0,budget:0,success:0};
 const dClients=c2.clients-c1.clients;
 const dBudget=c2.budget-c1.budget;
 const tr=document.createElement('tr');
@@ -1391,10 +1358,10 @@ bcBody.appendChild(tr);
 });
 const summaryBody=document.getElementById('cmp-summary-body');
 summaryBody.innerHTML='';
-const year1=y1, year2=y2;
+const year1=y1,year2=y2;
 statusGroups.forEach(group=>{
 const groupRows=rows.filter(r=>r.status===(group.key==='new'?'+ Новый':group.key==='lost'?'− Потерян':'= Остался'));
-if(groupRows.length===0) return;
+if(groupRows.length===0)return;
 const totalClients=groupRows.length;
 const totalRev1=groupRows.reduce((s,r)=>s+r.rev1,0);
 const totalRev2=groupRows.reduce((s,r)=>s+r.rev2,0);
@@ -1407,16 +1374,14 @@ div.className='bg-gray-50 p-4 rounded-lg';
 div.innerHTML=`<div class="flex items-center gap-2 mb-2"><span class="chip ${group.class}">${group.label}</span><span class="font-bold text-gray-800">${totalClients} клиентов</span></div><div class="text-sm text-gray-700 space-y-1"><div>Средний чек изменился на: <b class="${avgCheckDiff>0?'comp-up':'comp-down'}">${avgCheckDiff>0?'+':''}${fmtMoney(avgCheckDiff)}</b> (${year1}: ${fmtMoney(avgCheck1)}, ${year2}: ${fmtMoney(avgCheck2)})</div><div>Выручка ${revDiff>0?'увеличилась':'уменьшилась'} на: <b class="${revDiff>0?'comp-up':'comp-down'}">${revDiff>0?'+':''}${fmtMoney(Math.abs(revDiff))}</b> (${year1}: ${fmtMoney(totalRev1)}, ${year2}: ${fmtMoney(totalRev2)})</div></div>`;
 summaryBody.appendChild(div);
 });
-compareData={abc:rows, bc:Object.keys(bc1).map(name=>({name,...bc1[name],...bc2[name]})), funnel:funnelRows};
+compareData={abc:rows,bc:Object.keys(bc1).map(name=>({name,...bc1[name],...bc2[name]})),funnel:funnelRows};
 }
 function exportToExcel(){
 const y1=document.getElementById('cmp-year1').value;
 const y2=document.getElementById('cmp-year2').value;
 if(!y1||!y2){alert('Выберите оба года для сравнения');return;}
 let csv='Статус;Коридор;Клиент;Группа П1;Группа П2;Выручка П1;Выручка П2;Δ Выручка;LTV;Сделок;Ср. чек\n';
-compareData.abc.forEach(r=>{
-csv+=`${r.status};${r.corridor};${r.client};${r.abc1};${r.abc2};${r.rev1};${r.rev2};${r.revDiff};${r.ltv};${r.deals};${r.avgCheck}\n`;
-});
+compareData.abc.forEach(r=>{csv+=`${r.status};${r.corridor};${r.client};${r.abc1};${r.abc2};${r.rev1};${r.rev2};${r.revDiff};${r.ltv};${r.deals};${r.avgCheck}\n`;});
 const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
 const link=document.createElement('a');
 link.href=URL.createObjectURL(blob);
@@ -1434,34 +1399,30 @@ document.getElementById('tab-compare').className=tab==='compare'?a:i;
 document.getElementById('tab-sources').className=tab==='sources'?a:i;
 document.getElementById('tab-regions').className=tab==='regions'?a:i;
 document.getElementById('tab-products').className=tab==='products'?a:i;
-document.getElementById('tabs-b2b-b2c').classList.toggle('hidden', tab!=='b2b'&&tab!=='b2c');
-document.getElementById('tab-compare-content').classList.toggle('hidden', tab!=='compare');
-document.getElementById('tab-sources-content').classList.toggle('hidden', tab!=='sources');
-document.getElementById('tab-regions-content').classList.toggle('hidden', tab!=='regions');
-document.getElementById('tab-products-content').classList.toggle('hidden', tab!=='products');
-if(tab==='compare') runCompare();
-else if(tab==='sources') renderSources();
-else if(tab==='regions') renderRegions();
-else if(tab==='products') renderProducts();
+document.getElementById('tabs-b2b-b2c').classList.toggle('hidden',tab!=='b2b'&&tab!=='b2c');
+document.getElementById('tab-compare-content').classList.toggle('hidden',tab!=='compare');
+document.getElementById('tab-sources-content').classList.toggle('hidden',tab!=='sources');
+document.getElementById('tab-regions-content').classList.toggle('hidden',tab!=='regions');
+document.getElementById('tab-products-content').classList.toggle('hidden',tab!=='products');
+if(tab==='compare')runCompare();
+else if(tab==='sources')renderSources();
+else if(tab==='regions')renderRegions();
+else if(tab==='products')renderProducts();
 else applyFilters();
 }
 function toggleDiag(){const block=document.getElementById('diag-block');block.classList.toggle('hidden');if(!block.classList.contains('hidden')){document.getElementById('diag-content').innerHTML='<p class="text-gray-500">Анализирую...</p>';
-fetch(APPS_SCRIPT_URL + '?action=getDiagnostic')
+fetch(APPS_SCRIPT_URL+'?action=getDiagnostic')
 .then(r=>r.json())
-.then(function(data){ if(data.error){document.getElementById('diag-content').innerHTML='<p class="text-red-600">'+data.error+'</p>';return;} renderDiagnostic(data); })
+.then(function(data){if(data.error){document.getElementById('diag-content').innerHTML='<p class="text-red-600">'+data.error+'</p>';return;}renderDiagnostic(data);})
 .catch(e=>{document.getElementById('diag-content').innerHTML='<p class="text-red-600">Ошибка: '+e.message+'</p>';});
 }}
 function renderDiagnostic(d){
 if(!d.found){document.getElementById('diag-content').innerHTML='<p class="text-red-600">Лист Sheet1 не найден</p>';return;}
 let html=`<div><b class="text-gray-700">Активный лист:</b> ${d.sheetName} (${d.rowCount} строк)</div>`;
-html+=`<div class="mt-2"><b class="text-gray-700">Выбранная колонка типа:</b> ${d.typeColumnFound ? `<span class="chip ok">${d.typeColumnFound.name} (B2B: ${d.typeColumnFound.matches})</span>` : '<span class="chip warn">не найдена</span>'}</div>`;
+html+=`<div class="mt-2"><b class="text-gray-700">Выбранная колонка типа:</b> ${d.typeColumnFound?`<span class="chip ok">${d.typeColumnFound.name} (B2B: ${d.typeColumnFound.matches})</span>`:'<span class="chip warn">не найдена</span>'}</div>`;
 if(d.statusValues&&d.statusValues.length)html+='<div class="mt-3"><b class="text-gray-700">Значения "Этап сделки":</b><br>'+d.statusValues.map(([v,n])=>`<span class="chip">${v} ×${n}</span>`).join('')+'</div>';
-if(d.wonByStage&&Object.keys(d.wonByStage).length){
-html+='<div class="mt-3"><b class="text-gray-700">Успешные по стадиям:</b><br>'+Object.entries(d.wonByStage).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<span class="chip ok">${v} ×${n}</span>`).join('')+'</div>';
-}
-if(d.lostByStage&&Object.keys(d.lostByStage).length){
-html+='<div class="mt-3"><b class="text-gray-700">Причины отказов:</b><br>'+Object.entries(d.lostByStage).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<span class="chip err">${v} ×${n}</span>`).join('')+'</div>';
-}
+if(d.wonByStage&&Object.keys(d.wonByStage).length){html+='<div class="mt-3"><b class="text-gray-700">Успешные по стадиям:</b><br>'+Object.entries(d.wonByStage).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<span class="chip ok">${v} ×${n}</span>`).join('')+'</div>';}
+if(d.lostByStage&&Object.keys(d.lostByStage).length){html+='<div class="mt-3"><b class="text-gray-700">Причины отказов:</b><br>'+Object.entries(d.lostByStage).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<span class="chip err">${v} ×${n}</span>`).join('')+'</div>';}
 document.getElementById('diag-content').innerHTML=html;
 }
 function fmtMoney(n){if(!n&&n!==0)return '0 ₽';return new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(n);}
