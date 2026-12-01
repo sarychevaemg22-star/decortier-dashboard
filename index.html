@@ -1005,13 +1005,13 @@ kpi.innerHTML=`
 <div class="bg-green-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Выручка</p><p class="text-xl font-bold text-green-700">${fmtMoney(rev)}</p></div>
 <div class="bg-purple-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Конверсия</p><p class="text-xl font-bold text-purple-700">${(adDeals.length?won.length/adDeals.length*100:0).toFixed(1)}%</p></div>`;
 tbody.innerHTML='';
-// Иерархия: medium -> source -> campaign -> content/term
+// Иерархия: medium -> source -> campaign -> content/term -> СДЕЛКИ
 const tree={};
 adDeals.forEach(d=>{
 const med=d.utmMedium||'(без medium)';
 const src=d.utmSource||'(без source)';
 const camp=d.utmCampaign||'(без кампании)';
-const cont=d.utmContent||d.utmTerm||'';
+const cont=d.utmContent||d.utmTerm||'(без content)';
 if(!tree[med])tree[med]={deals:0,budget:0,won:0,rev:0,bySrc:{}};
 tree[med].deals++;tree[med].budget+=d.amount||0;
 if(isWon(d)){tree[med].won++;tree[med].rev+=d.amount||0;}
@@ -1021,11 +1021,11 @@ if(isWon(d)){tree[med].bySrc[src].won++;tree[med].bySrc[src].rev+=d.amount||0;}
 if(!tree[med].bySrc[src].byCamp[camp])tree[med].bySrc[src].byCamp[camp]={deals:0,budget:0,won:0,rev:0,byCont:{}};
 tree[med].bySrc[src].byCamp[camp].deals++;tree[med].bySrc[src].byCamp[camp].budget+=d.amount||0;
 if(isWon(d)){tree[med].bySrc[src].byCamp[camp].won++;tree[med].bySrc[src].byCamp[camp].rev+=d.amount||0;}
-if(cont){
-if(!tree[med].bySrc[src].byCamp[camp].byCont[cont])tree[med].bySrc[src].byCamp[camp].byCont[cont]={deals:0,budget:0,won:0,rev:0};
-tree[med].bySrc[src].byCamp[camp].byCont[cont].deals++;tree[med].bySrc[src].byCamp[camp].byCont[cont].budget+=d.amount||0;
+if(!tree[med].bySrc[src].byCamp[camp].byCont[cont])tree[med].bySrc[src].byCamp[camp].byCont[cont]={deals:0,budget:0,won:0,rev:0,list:[]};
+tree[med].bySrc[src].byCamp[camp].byCont[cont].deals++;
+tree[med].bySrc[src].byCamp[camp].byCont[cont].budget+=d.amount||0;
 if(isWon(d)){tree[med].bySrc[src].byCamp[camp].byCont[cont].won++;tree[med].bySrc[src].byCamp[camp].byCont[cont].rev+=d.amount||0;}
-}
+tree[med].bySrc[src].byCamp[camp].byCont[cont].list.push(d);
 });
 const cell=(n)=>`<td class="px-3 py-2 text-right">${n.deals}</td><td class="px-3 py-2 text-right">${fmtMoney(n.budget)}</td><td class="px-3 py-2 text-right text-green-700">${n.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(n.rev)}</td><td class="px-3 py-2 text-right font-bold text-indigo-700">${n.deals>0?((n.won/n.deals)*100).toFixed(1):'0.0'}%</td>`;
 Object.keys(tree).sort((a,b)=>tree[b].deals-tree[a].deals).forEach(med=>{
@@ -1056,9 +1056,15 @@ tbody.appendChild(tr3);
 if(!openC)return;
 Object.keys(C.byCont).sort((a,b)=>C.byCont[b].deals-C.byCont[a].deals).forEach(cont=>{
 const X=C.byCont[cont];
-const tr4=document.createElement('tr');tr4.className='lvl4 border-b';
-tr4.innerHTML=`<td class="px-3 py-2 pl-24 text-gray-600 text-xs">↳↳ ${cont}</td>${cell(X)}`;
+const keyX=keyC+'|'+cont;
+const openX=adOpen[keyX];
+const tr4=document.createElement('tr');tr4.className='clickable lvl4 border-b';
+tr4.innerHTML=`<td class="px-3 py-2 pl-24 font-medium text-gray-700"><span class="expand-icon ${openX?'open':''}">▶</span>↳↳ ${cont} <span class="text-xs text-gray-400">(${X.deals} сделок)</span></td>${cell(X)}`;
+tr4.onclick=(e)=>{e.stopPropagation();adOpen[keyX]=!adOpen[keyX];renderAdChannels(lastSourceDeals);};
 tbody.appendChild(tr4);
+if(openX && X.list && X.list.length){
+renderDealRows(X.list, tbody, 6);
+}
 });
 });
 });
