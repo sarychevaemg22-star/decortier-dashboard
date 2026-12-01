@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Decortier Dashboard | B2B & B2C CRM Модулятор</title>
-    <!-- Tailwind CSS для стилей -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js для графиков -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
@@ -18,11 +16,11 @@
         .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); padding: 20px; }
         .loader { border: 4px solid #f3f3f3; border-top: 4px solid #2563eb; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 40px auto; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .debug-box { background: #1f2937; color: #10b981; font-family: monospace; font-size: 12px; padding: 12px; border-radius: 8px; max-height: 200px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
     </style>
 </head>
 <body class="text-gray-800">
 
-    <!-- Header -->
     <header class="bg-white shadow-sm sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
             <div class="flex items-center gap-3">
@@ -38,7 +36,6 @@
         </div>
     </header>
 
-    <!-- Navigation Tabs -->
     <div class="bg-white border-b border-gray-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <nav class="flex space-x-4 md:space-x-8 overflow-x-auto" aria-label="Tabs">
@@ -52,100 +49,64 @@
         </div>
     </div>
 
-    <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        <!-- Loading State -->
         <div id="loader" class="loader"></div>
         <div id="error-message" class="hidden card bg-red-50 border border-red-200 text-red-700 p-4 mb-4 rounded-lg"></div>
+        <div id="debug-panel" class="hidden mb-4">
+            <p class="text-xs font-semibold text-gray-500 mb-1">🔍 Сырой ответ от Apps Script (для диагностики):</p>
+            <div id="debug-content" class="debug-box"></div>
+        </div>
 
-        <!-- Tab: B2B Воронка -->
+        <!-- Tab: B2B -->
         <div id="tab-b2b" class="tab-content active">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Конверсия этапов B2B</h3>
-                    <canvas id="b2bFunnelChart"></canvas>
-                </div>
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Детализация по этапам</h3>
-                    <div id="b2b-details" class="space-y-3"></div>
-                </div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Конверсия этапов B2B</h3><canvas id="b2bFunnelChart"></canvas></div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Детализация по этапам</h3><div id="b2b-details" class="space-y-3"></div></div>
             </div>
         </div>
 
-        <!-- Tab: B2C Воронка -->
+        <!-- Tab: B2C -->
         <div id="tab-b2c" class="tab-content">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Конверсия этапов B2C</h3>
-                    <canvas id="b2cFunnelChart"></canvas>
-                </div>
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Детализация по этапам</h3>
-                    <div id="b2c-details" class="space-y-3"></div>
-                </div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Конверсия этапов B2C</h3><canvas id="b2cFunnelChart"></canvas></div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Детализация по этапам</h3><div id="b2c-details" class="space-y-3"></div></div>
             </div>
         </div>
 
         <!-- Tab: Сравнение -->
         <div id="tab-comparison" class="tab-content">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                <div class="card text-center">
-                    <p class="text-sm text-gray-500">Всего лидов B2B</p>
-                    <p id="comp-b2b-total" class="text-3xl font-bold text-blue-600">-</p>
-                </div>
-                <div class="card text-center">
-                    <p class="text-sm text-gray-500">Всего лидов B2C</p>
-                    <p id="comp-b2c-total" class="text-3xl font-bold text-green-600">-</p>
-                </div>
-                <div class="card text-center">
-                    <p class="text-sm text-gray-500">Общая конверсия в продажу</p>
-                    <p id="comp-total-conversion" class="text-3xl font-bold text-purple-600">-</p>
-                </div>
+                <div class="card text-center"><p class="text-sm text-gray-500">Всего лидов B2B</p><p id="comp-b2b-total" class="text-3xl font-bold text-blue-600">-</p></div>
+                <div class="card text-center"><p class="text-sm text-gray-500">Всего лидов B2C</p><p id="comp-b2c-total" class="text-3xl font-bold text-green-600">-</p></div>
+                <div class="card text-center"><p class="text-sm text-gray-500">Общая конверсия в продажу</p><p id="comp-total-conversion" class="text-3xl font-bold text-purple-600">-</p></div>
             </div>
-            <div class="card">
-                <h3 class="text-lg font-semibold mb-4">Сравнение средних чеков и циклов сделки</h3>
-                <canvas id="comparisonChart" height="100"></canvas>
-            </div>
+            <div class="card"><h3 class="text-lg font-semibold mb-4">Сравнение B2B и B2C</h3><canvas id="comparisonChart" height="100"></canvas></div>
         </div>
 
         <!-- Tab: Источники -->
         <div id="tab-sources" class="tab-content">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Распределение по источникам</h3>
-                    <canvas id="sourcesChart"></canvas>
-                </div>
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Эффективность источников (Конверсия)</h3>
-                    <canvas id="sourcesEfficiencyChart"></canvas>
-                </div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Распределение по источникам</h3><canvas id="sourcesChart"></canvas></div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Доля источников (%)</h3><canvas id="sourcesEfficiencyChart"></canvas></div>
             </div>
         </div>
 
         <!-- Tab: Регионы -->
         <div id="tab-regions" class="tab-content">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Доля Москвы vs Другие регионы</h3>
-                    <canvas id="regionMoscowShareChart"></canvas>
-                </div>
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Топ-10 Городов по количеству сделок</h3>
-                    <canvas id="regionTopCitiesChart"></canvas>
-                </div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Доля Москвы vs Другие регионы</h3><canvas id="regionMoscowShareChart"></canvas></div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Топ-10 Городов по количеству сделок</h3><canvas id="regionTopCitiesChart"></canvas></div>
             </div>
             <div class="card">
                 <h3 class="text-lg font-semibold mb-4">Детальная статистика по городам</h3>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Город</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Кол-во сделок</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Доля от общего числа</th>
-                            </tr>
-                        </thead>
+                        <thead class="bg-gray-50"><tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Город</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Кол-во сделок</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Доля от общего числа</th>
+                        </tr></thead>
                         <tbody id="region-table-body" class="bg-white divide-y divide-gray-200"></tbody>
                     </table>
                 </div>
@@ -155,27 +116,19 @@
         <!-- Tab: Товары и Услуги -->
         <div id="tab-products" class="tab-content">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Топ-10 Товаров/Услуг по выручке</h3>
-                    <canvas id="productsRevenueChart"></canvas>
-                </div>
-                <div class="card">
-                    <h3 class="text-lg font-semibold mb-4">Топ-10 Товаров/Услуг по количеству</h3>
-                    <canvas id="productsCountChart"></canvas>
-                </div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Топ-10 Товаров/Услуг по выручке</h3><canvas id="productsRevenueChart"></canvas></div>
+                <div class="card"><h3 class="text-lg font-semibold mb-4">Топ-10 Товаров/Услуг по количеству</h3><canvas id="productsCountChart"></canvas></div>
             </div>
             <div class="card">
                 <h3 class="text-lg font-semibold mb-4">Полный список номенклатуры</h3>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Товар / Услуга</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Кол-во</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Общая сумма (руб.)</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Средний чек (руб.)</th>
-                            </tr>
-                        </thead>
+                        <thead class="bg-gray-50"><tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Товар / Услуга</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Кол-во</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Общая сумма (руб.)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Средний чек (руб.)</th>
+                        </tr></thead>
                         <tbody id="products-table-body" class="bg-white divide-y divide-gray-200"></tbody>
                     </table>
                 </div>
@@ -185,19 +138,30 @@
     </main>
 
     <script>
-        // ==========================================
-        // КОНФИГУРАЦИЯ: URL веб-приложения Apps Script
-        // ==========================================
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGVYV8t0jRsoc3y8NqxK20dFUB2YR6F8ZjQ5OZJtfhCoyo7r8eNKi93cc6hY4w9c0i/exec';
         
         let rawData = [];
-        let charts = {}; // Хранилище для уничтожения старых графиков перед перерисовкой
+        let charts = {};
 
-        // Утилиты для поиска колонок с разными возможными названиями
+        // ===== УНИВЕРСАЛЬНЫЙ ПОИСК МАССИВА ДАННЫХ В ОТВЕТЕ =====
+        function extractArray(result) {
+            if (Array.isArray(result)) return result;
+            if (result && typeof result === 'object') {
+                const preferred = ['data', 'rows', 'result', 'values', 'deals', 'records', 'items', 'leads'];
+                for (const k of preferred) {
+                    if (Array.isArray(result[k])) return result[k];
+                }
+                for (const k in result) {
+                    if (Array.isArray(result[k])) return result[k];
+                }
+            }
+            return null;
+        }
+
         function findColumnValue(row, possibleNames) {
             for (let key in row) {
-                const cleanKey = key.trim().toLowerCase();
-                if (possibleNames.some(name => cleanKey.includes(name.toLowerCase()))) {
+                const cleanKey = String(key).trim().toLowerCase();
+                if (possibleNames.some(name => cleanKey.includes(String(name).toLowerCase()))) {
                     return row[key];
                 }
             }
@@ -207,394 +171,262 @@
         function extractCityFromAddress(address) {
             if (!address) return 'Не указан';
             const parts = String(address).split(',').map(p => p.trim());
-            // Простая эвристика: ищем слово "г." или берем вторую часть после региона
             for (let part of parts) {
                 if (part.toLowerCase().startsWith('г.') || part.toLowerCase().startsWith('город')) {
                     return part.replace(/^(г\.|город)\s*/i, '').trim();
                 }
             }
-            // Если не нашли, берем первую часть, если она не похожа на страну/регион
             return parts[0] || 'Не указан';
         }
 
-        // Переключение вкладок
         function switchTab(tabName) {
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
-            
             document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
             document.getElementById(`tab-${tabName}`).classList.add('active');
         }
 
-        // Загрузка данных
         async function fetchData() {
             const loader = document.getElementById('loader');
             const errorMsg = document.getElementById('error-message');
             const status = document.getElementById('status-indicator');
+            const debugPanel = document.getElementById('debug-panel');
+            const debugContent = document.getElementById('debug-content');
 
             try {
                 const response = await fetch(SCRIPT_URL);
-                if (!response.ok) throw new Error(`HTTP ошибка: ${response.status}`);
-                
-                const result = await response.json();
-                
-                // Apps Script может вернуть {data: [...]} или просто [...]
-                rawData = Array.isArray(result) ? result : (result.data || []);
-                
-                if (rawData.length === 0) throw new Error('Данные пусты. Проверьте настройки Apps Script или наличие данных в таблице.');
+                const text = await response.text();
 
+                // Показываем сырой ответ в debug-панели (первые 800 символов)
+                debugContent.textContent = text.substring(0, 800);
+                debugPanel.classList.remove('hidden');
+
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('Apps Script вернул НЕ JSON (возможно, требуется вход в Google). Откройте URL в новой вкладке и проверьте.');
+                }
+
+                const arr = extractArray(result);
+                if (!arr) {
+                    const keys = Object.keys(result || {}).join(', ') || 'объект пуст';
+                    throw new Error(`В ответе не найден массив данных. Ключи ответа: [${keys}]. Посмотрите сырой ответ ниже.`);
+                }
+                if (arr.length === 0) {
+                    throw new Error('Массив данных найден, но он ПУСТОЙ (0 строк). Проверьте, что в таблице есть данные и скрипт читает правильный лист.');
+                }
+
+                rawData = arr;
                 loader.classList.add('hidden');
-                status.innerHTML = '<span class="w-2 h-2 bg-green-500 rounded-full"></span> Данные успешно загружены';
-                
+                status.innerHTML = `<span class="w-2 h-2 bg-green-500 rounded-full"></span> Данные загружены: ${rawData.length} строк`;
                 processAndRenderAll();
 
             } catch (error) {
                 loader.classList.add('hidden');
                 errorMsg.classList.remove('hidden');
-                errorMsg.textContent = `Ошибка загрузки: ${error.message}. Убедитесь, что веб-приложение развернуто с доступом "Все" (Anyone).`;
+                errorMsg.textContent = `Ошибка загрузки: ${error.message}`;
                 status.innerHTML = '<span class="w-2 h-2 bg-red-500 rounded-full"></span> Ошибка';
                 console.error(error);
             }
         }
 
-        function destroyChart(name) {
-            if (charts[name]) {
-                charts[name].destroy();
-            }
-        }
+        function destroyChart(name) { if (charts[name]) charts[name].destroy(); }
 
         function processAndRenderAll() {
             renderB2BFunnel();
             renderB2CFunnel();
             renderComparison();
             renderSources();
-            renderRegions();       // Группировка по городам, выделение Москвы
-            renderProducts();      // Агрегация по товарам и услугам
+            renderRegions();
+            renderProducts();
         }
 
-        // --- 1. B2B Воронка ---
         function renderB2BFunnel() {
             const stages = ['Новый', 'В работе', 'КП отправлено', 'Договор', 'Оплачено'];
-            const counts = stages.map(stage => {
-                return rawData.filter(row => {
-                    const status = String(findColumnValue(row, ['Статус', 'Этап', 'Статус сделки']) || '').toLowerCase();
-                    const segment = String(findColumnValue(row, ['Сегмент', 'Тип клиента', 'B2B/B2C', 'Тип']) || '').toLowerCase();
-                    return status.includes(stage.toLowerCase()) && (segment.includes('b2b') || segment.includes('б2б') || segment === '');
-                }).length;
-            });
+            const counts = stages.map(stage => rawData.filter(row => {
+                const status = String(findColumnValue(row, ['Статус', 'Этап']) || '').toLowerCase();
+                const segment = String(findColumnValue(row, ['Сегмент', 'Тип клиента', 'B2B/B2C', 'Тип']) || '').toLowerCase();
+                return status.includes(stage.toLowerCase()) && (segment.includes('b2b') || segment.includes('б2б') || segment === '');
+            }).length);
 
             destroyChart('b2bFunnel');
-            const ctx = document.getElementById('b2bFunnelChart').getContext('2d');
-            charts.b2bFunnel = new Chart(ctx, {
+            charts.b2bFunnel = new Chart(document.getElementById('b2bFunnelChart').getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: stages,
-                    datasets: [{
-                        label: 'Кол-во сделок B2B',
-                        data: counts,
-                        backgroundColor: 'rgba(37, 99, 235, 0.7)',
-                        borderColor: 'rgba(37, 99, 235, 1)',
-                        borderWidth: 1,
-                        borderRadius: 6
-                    }]
-                },
+                data: { labels: stages, datasets: [{ label: 'Сделки B2B', data: counts, backgroundColor: 'rgba(37,99,235,0.7)', borderRadius: 6 }] },
                 options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
             });
-
-            const detailsDiv = document.getElementById('b2b-details');
-            detailsDiv.innerHTML = stages.map((stage, i) => `
+            document.getElementById('b2b-details').innerHTML = stages.map((s, i) => `
                 <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span class="font-medium">${stage}</span>
+                    <span class="font-medium">${s}</span>
                     <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">${counts[i]}</span>
-                </div>
-            `).join('');
+                </div>`).join('');
         }
 
-        // --- 2. B2C Воронка ---
         function renderB2CFunnel() {
             const stages = ['Новый', 'В работе', 'КП отправлено', 'Договор', 'Оплачено'];
-            const counts = stages.map(stage => {
-                return rawData.filter(row => {
-                    const status = String(findColumnValue(row, ['Статус', 'Этап', 'Статус сделки']) || '').toLowerCase();
-                    const segment = String(findColumnValue(row, ['Сегмент', 'Тип клиента', 'B2B/B2C', 'Тип']) || '').toLowerCase();
-                    return status.includes(stage.toLowerCase()) && (segment.includes('b2c') || segment.includes('б2ц') || segment.includes('частн'));
-                }).length;
-            });
+            const counts = stages.map(stage => rawData.filter(row => {
+                const status = String(findColumnValue(row, ['Статус', 'Этап']) || '').toLowerCase();
+                const segment = String(findColumnValue(row, ['Сегмент', 'Тип клиента', 'B2B/B2C', 'Тип']) || '').toLowerCase();
+                return status.includes(stage.toLowerCase()) && (segment.includes('b2c') || segment.includes('б2ц') || segment.includes('частн'));
+            }).length);
 
             destroyChart('b2cFunnel');
-            const ctx = document.getElementById('b2cFunnelChart').getContext('2d');
-            charts.b2cFunnel = new Chart(ctx, {
+            charts.b2cFunnel = new Chart(document.getElementById('b2cFunnelChart').getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: stages,
-                    datasets: [{
-                        label: 'Кол-во сделок B2C',
-                        data: counts,
-                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
-                        borderColor: 'rgba(16, 185, 129, 1)',
-                        borderWidth: 1,
-                        borderRadius: 6
-                    }]
-                },
+                data: { labels: stages, datasets: [{ label: 'Сделки B2C', data: counts, backgroundColor: 'rgba(16,185,129,0.7)', borderRadius: 6 }] },
                 options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
             });
-
-            const detailsDiv = document.getElementById('b2c-details');
-            detailsDiv.innerHTML = stages.map((stage, i) => `
+            document.getElementById('b2c-details').innerHTML = stages.map((s, i) => `
                 <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span class="font-medium">${stage}</span>
+                    <span class="font-medium">${s}</span>
                     <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded">${counts[i]}</span>
-                </div>
-            `).join('');
+                </div>`).join('');
         }
 
-        // --- 3. Сравнение ---
         function renderComparison() {
             const b2bCount = rawData.filter(r => String(findColumnValue(r, ['Сегмент', 'Тип клиента', 'Тип']) || '').toLowerCase().includes('b2b')).length;
             const b2cCount = rawData.filter(r => String(findColumnValue(r, ['Сегмент', 'Тип клиента', 'Тип']) || '').toLowerCase().includes('b2c')).length;
-            
             document.getElementById('comp-b2b-total').textContent = b2bCount;
             document.getElementById('comp-b2c-total').textContent = b2cCount;
-            
             const totalClosed = rawData.filter(r => {
-                const status = String(findColumnValue(r, ['Статус']) || '').toLowerCase();
-                return status.includes('оплачено') || status.includes('закрыто') || status.includes('успех');
+                const s = String(findColumnValue(r, ['Статус']) || '').toLowerCase();
+                return s.includes('оплачено') || s.includes('закрыто') || s.includes('успех');
             }).length;
-            
             const conv = rawData.length > 0 ? ((totalClosed / rawData.length) * 100).toFixed(1) : 0;
             document.getElementById('comp-total-conversion').textContent = conv + '%';
 
             destroyChart('comparison');
-            const ctx = document.getElementById('comparisonChart').getContext('2d');
-            charts.comparison = new Chart(ctx, {
+            charts.comparison = new Chart(document.getElementById('comparisonChart').getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: ['B2B', 'B2C'],
                     datasets: [
-                        { label: 'Всего лидов', data: [b2bCount, b2cCount], backgroundColor: 'rgba(156, 163, 175, 0.7)' },
-                        { label: 'Успешные сделки', data: [Math.round(b2bCount * (conv/100)), Math.round(b2cCount * (conv/100))], backgroundColor: 'rgba(16, 185, 129, 0.7)' }
+                        { label: 'Всего лидов', data: [b2bCount, b2cCount], backgroundColor: 'rgba(156,163,175,0.7)' },
+                        { label: 'Успешные сделки', data: [Math.round(b2bCount * (conv / 100)), Math.round(b2cCount * (conv / 100))], backgroundColor: 'rgba(16,185,129,0.7)' }
                     ]
                 },
                 options: { responsive: true }
             });
         }
 
-        // --- 4. Источники ---
         function renderSources() {
             const sourceCounts = {};
             rawData.forEach(row => {
-                const src = findColumnValue(row, ['Источник', 'Канал', 'UTM Source', 'Рекламный канал']) || 'Не указан';
+                const src = findColumnValue(row, ['Источник', 'Канал', 'UTM Source']) || 'Не указан';
                 sourceCounts[src] = (sourceCounts[src] || 0) + 1;
             });
-
             const labels = Object.keys(sourceCounts);
             const data = Object.values(sourceCounts);
 
             destroyChart('sources');
-            const ctx = document.getElementById('sourcesChart').getContext('2d');
-            charts.sources = new Chart(ctx, {
+            charts.sources = new Chart(document.getElementById('sourcesChart').getContext('2d'), {
                 type: 'doughnut',
-                data: {
-                    labels: labels,
-                    datasets: [{ data: data, backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#6b7280'] }]
-                },
+                data: { labels, datasets: [{ data, backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#6b7280'] }] },
                 options: { responsive: true }
             });
-
             destroyChart('sourcesEff');
-            const ctx2 = document.getElementById('sourcesEfficiencyChart').getContext('2d');
-            charts.sourcesEff = new Chart(ctx2, {
+            charts.sourcesEff = new Chart(document.getElementById('sourcesEfficiencyChart').getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{ label: 'Доля от общего числа (%)', data: data.map(val => ((val / rawData.length) * 100).toFixed(1)), backgroundColor: '#8b5cf6' }]
-                },
+                data: { labels, datasets: [{ label: 'Доля (%)', data: data.map(v => ((v / rawData.length) * 100).toFixed(1)), backgroundColor: '#8b5cf6' }] },
                 options: { responsive: true }
             });
         }
 
-        // --- 5. РЕГИОНЫ (Группировка по Городу, выделение Москвы) ---
         function renderRegions() {
             const cityStats = {};
-            let moscowCount = 0;
-            let otherCount = 0;
-            let totalWithCity = 0;
+            let moscowCount = 0, otherCount = 0, totalWithCity = 0;
 
             rawData.forEach(row => {
-                // 1. Пытаемся найти колонку "Город"
-                let city = findColumnValue(row, ['Город', 'City', 'город', 'Город ']);
-                
-                // 2. Если колонки "Город" нет или она пуста, пытаемся извлечь из "Адреса"
+                let city = findColumnValue(row, ['Город', 'City']);
                 if (!city || String(city).trim() === '') {
-                    const address = findColumnValue(row, ['Адрес', 'Address', 'адрес', 'Адрес доставки', 'Город доставки']);
+                    const address = findColumnValue(row, ['Адрес', 'Address']);
                     city = extractCityFromAddress(address);
                 }
-
                 city = String(city).trim();
                 if (!city || city === 'Не указан' || city === 'undefined') return;
 
                 const cityLower = city.toLowerCase();
-                
-                // Определяем, Москва это или нет
                 if (cityLower.includes('москва') || cityLower.includes('moscow')) {
                     moscowCount++;
-                    city = 'Москва'; // Нормализуем название для группировки
+                    city = 'Москва';
                 } else {
                     otherCount++;
                 }
-
                 cityStats[city] = (cityStats[city] || 0) + 1;
                 totalWithCity++;
             });
 
-            // График: Москва vs Другие
             destroyChart('regionMoscow');
-            const ctx1 = document.getElementById('regionMoscowShareChart').getContext('2d');
-            charts.regionMoscow = new Chart(ctx1, {
+            charts.regionMoscow = new Chart(document.getElementById('regionMoscowShareChart').getContext('2d'), {
                 type: 'doughnut',
-                data: {
-                    labels: ['Москва', 'Другие регионы'],
-                    datasets: [{
-                        data: [moscowCount, otherCount],
-                        backgroundColor: ['#2563eb', '#9ca3af'],
-                        borderWidth: 0
-                    }]
-                },
-                options: { 
+                data: { labels: ['Москва', 'Другие регионы'], datasets: [{ data: [moscowCount, otherCount], backgroundColor: ['#2563eb', '#9ca3af'], borderWidth: 0 }] },
+                options: {
                     responsive: true,
-                    plugins: {
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    const label = context.label || '';
-                                    const value = context.parsed;
-                                    const percentage = totalWithCity > 0 ? ((value / totalWithCity) * 100).toFixed(1) + '%' : '0%';
-                                    return `${label}: ${value} (${percentage})`;
-                                }
-                            }
-                        }
-                    }
+                    plugins: { tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed} (${totalWithCity > 0 ? ((ctx.parsed / totalWithCity) * 100).toFixed(1) : 0}%)` } } }
                 }
             });
 
-            // График: Топ-10 городов
-            const sortedCities = Object.entries(cityStats)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 10);
-
+            const sortedCities = Object.entries(cityStats).sort((a, b) => b[1] - a[1]).slice(0, 10);
             destroyChart('regionTopCities');
-            const ctx2 = document.getElementById('regionTopCitiesChart').getContext('2d');
-            charts.regionTopCities = new Chart(ctx2, {
+            charts.regionTopCities = new Chart(document.getElementById('regionTopCitiesChart').getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: sortedCities.map(x => x[0]),
-                    datasets: [{
-                        label: 'Кол-во сделок',
-                        data: sortedCities.map(x => x[1]),
-                        backgroundColor: '#10b981',
-                        borderRadius: 4
-                    }]
-                },
+                data: { labels: sortedCities.map(x => x[0]), datasets: [{ label: 'Сделки', data: sortedCities.map(x => x[1]), backgroundColor: '#10b981', borderRadius: 4 }] },
                 options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
             });
 
-            // Таблица
-            const tbody = document.getElementById('region-table-body');
-            tbody.innerHTML = sortedCities.map(([city, count]) => {
+            document.getElementById('region-table-body').innerHTML = sortedCities.map(([city, count]) => {
                 const pct = totalWithCity > 0 ? ((count / totalWithCity) * 100).toFixed(1) : 0;
-                return `
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${city}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${count}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            <div class="flex items-center">
-                                <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
-                                    <div class="bg-blue-600 h-2 rounded-full" style="width: ${pct}%"></div>
-                                </div>
-                                ${pct}%
-                            </div>
-                        </td>
-                    </tr>
-                `;
+                return `<tr>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${city}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${count}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500"><div class="flex items-center">
+                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2"><div class="bg-blue-600 h-2 rounded-full" style="width:${pct}%"></div></div>${pct}%
+                    </div></td>
+                </tr>`;
             }).join('');
         }
 
-        // --- 6. ТОВАРЫ И УСЛУГИ ---
         function renderProducts() {
             const productStats = {};
-
             rawData.forEach(row => {
-                // Ищем колонку с названием товара/услуги
-                let product = findColumnValue(row, ['Товар', 'Услуга', 'Номенклатура', 'Продукт', 'Товары и услуги', 'Наименование', 'Название товара']) || 'Не указано';
+                let product = findColumnValue(row, ['Товар', 'Услуга', 'Номенклатура', 'Продукт', 'Наименование']) || 'Не указано';
                 product = String(product).trim() || 'Не указано';
-
-                // Ищем колонку с суммой
-                let sumStr = findColumnValue(row, ['Сумма', 'Сумма сделки', 'Выручка', 'Сумма, руб.', 'Итого', 'Сумма (руб.)']);
+                let sumStr = findColumnValue(row, ['Сумма', 'Выручка', 'Итого']);
                 let sum = parseFloat(String(sumStr).replace(/[^\d.-]/g, '')) || 0;
-
-                if (!productStats[product]) {
-                    productStats[product] = { count: 0, sum: 0 };
-                }
+                if (!productStats[product]) productStats[product] = { count: 0, sum: 0 };
                 productStats[product].count++;
                 productStats[product].sum += sum;
             });
 
-            // Сортировка по сумме
             const sortedByRevenue = Object.entries(productStats).sort((a, b) => b[1].sum - a[1].sum).slice(0, 10);
-            // Сортировка по количеству
             const sortedByCount = Object.entries(productStats).sort((a, b) => b[1].count - a[1].count).slice(0, 10);
 
-            // График по выручке
             destroyChart('prodRevenue');
-            const ctx1 = document.getElementById('productsRevenueChart').getContext('2d');
-            charts.prodRevenue = new Chart(ctx1, {
+            charts.prodRevenue = new Chart(document.getElementById('productsRevenueChart').getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: sortedByRevenue.map(x => x[0].length > 25 ? x[0].substring(0, 25) + '...' : x[0]),
-                    datasets: [{
-                        label: 'Выручка (руб.)',
-                        data: sortedByRevenue.map(x => x[1].sum),
-                        backgroundColor: '#f59e0b',
-                        borderRadius: 4
-                    }]
-                },
+                data: { labels: sortedByRevenue.map(x => x[0].length > 25 ? x[0].substring(0, 25) + '...' : x[0]), datasets: [{ label: 'Выручка', data: sortedByRevenue.map(x => x[1].sum), backgroundColor: '#f59e0b', borderRadius: 4 }] },
                 options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
             });
-
-            // График по количеству
             destroyChart('prodCount');
-            const ctx2 = document.getElementById('productsCountChart').getContext('2d');
-            charts.prodCount = new Chart(ctx2, {
+            charts.prodCount = new Chart(document.getElementById('productsCountChart').getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: sortedByCount.map(x => x[0].length > 25 ? x[0].substring(0, 25) + '...' : x[0]),
-                    datasets: [{
-                        label: 'Кол-во сделок',
-                        data: sortedByCount.map(x => x[1].count),
-                        backgroundColor: '#8b5cf6',
-                        borderRadius: 4
-                    }]
-                },
+                data: { labels: sortedByCount.map(x => x[0].length > 25 ? x[0].substring(0, 25) + '...' : x[0]), datasets: [{ label: 'Кол-во', data: sortedByCount.map(x => x[1].count), backgroundColor: '#8b5cf6', borderRadius: 4 }] },
                 options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
             });
 
-            // Таблица
             const allSorted = Object.entries(productStats).sort((a, b) => b[1].sum - a[1].sum);
-            const tbody = document.getElementById('products-table-body');
-            tbody.innerHTML = allSorted.map(([prod, stats]) => {
-                const avgCheck = stats.count > 0 ? Math.round(stats.sum / stats.count) : 0;
-                return `
-                    <tr>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">${prod}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${stats.count}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${stats.sum.toLocaleString('ru-RU')}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${avgCheck.toLocaleString('ru-RU')}</td>
-                    </tr>
-                `;
+            document.getElementById('products-table-body').innerHTML = allSorted.map(([prod, stats]) => {
+                const avg = stats.count > 0 ? Math.round(stats.sum / stats.count) : 0;
+                return `<tr>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${prod}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${stats.count}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${stats.sum.toLocaleString('ru-RU')}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${avg.toLocaleString('ru-RU')}</td>
+                </tr>`;
             }).join('');
         }
 
-        // Запуск при загрузке страницы
         document.addEventListener('DOMContentLoaded', fetchData);
     </script>
 </body>
