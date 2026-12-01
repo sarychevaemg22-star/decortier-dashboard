@@ -52,6 +52,7 @@
 .th-drag { cursor: grab; } .th-drag:active { cursor: grabbing; }
 .th-drag.dragging { opacity: 0.4; }
 .sub-row { background:#f9fafb; }
+.lvl1 { background:#eef2ff; } .lvl2 { background:#f5f3ff; } .lvl3 { background:#fafafa; } .lvl4 { background:#ffffff; }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased">
@@ -349,9 +350,30 @@
 <div><label class="text-xs text-gray-500 mb-1 block">Группа источника</label><select id="src-group-filter" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSources()"><option value="">Все группы</option></select></div>
 </div>
 </div>
+
+<!-- НОВЫЙ БЛОК: РЕКЛАМНЫЕ КАНАЛЫ (UTM) -->
+<div class="bg-white p-5 rounded-xl shadow-sm border border-indigo-200">
+<h3 class="text-lg font-bold text-indigo-800 mb-2">Рекламные каналы (UTM)</h3>
+<p class="text-xs text-gray-500 mb-4">Иерархия: <b>utm_campaign → utm_source → utm_medium → utm_content / utm_term</b>. Показаны сделки с любой UTM-разметкой (в т.ч. восстановленные из referrer). Клик по строке — раскрыть следующий уровень.</p>
+<div id="ad-kpi" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4"></div>
+<div class="overflow-x-auto">
+<table class="min-w-full text-sm">
+<thead class="bg-indigo-50 border-b border-indigo-200"><tr>
+<th class="px-3 py-2 text-left font-semibold text-indigo-900">Уровень / Значение</th>
+<th class="px-3 py-2 text-right font-semibold text-indigo-900">Сделок</th>
+<th class="px-3 py-2 text-right font-semibold text-indigo-900">Бюджет</th>
+<th class="px-3 py-2 text-right font-semibold text-indigo-900">Успешных</th>
+<th class="px-3 py-2 text-right font-semibold text-indigo-900">Выручка</th>
+<th class="px-3 py-2 text-right font-semibold text-indigo-900">Конверсия</th>
+</tr></thead>
+<tbody id="ad-channels-body"></tbody>
+</table>
+</div>
+</div>
+
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
 <h3 class="text-lg font-bold text-gray-800 mb-2">Сводка по группам источников</h3>
-<p class="text-xs text-gray-500 mb-3">Клик по строке группы — раскрыть источники внутри группы.</p>
+<p class="text-xs text-gray-500 mb-3">Клик по строке группы — раскрыть источники внутри группы. Группа «Реклама» теперь формируется по utm_source (yandex/google/mytarget) и utm_medium=cpc.</p>
 <div class="overflow-x-auto">
 <table class="min-w-full text-sm">
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
@@ -499,21 +521,20 @@ let srcGroupOpen={};
 let srcColOrder=['group','source','deals','won','budgetWon','avgCheck','conv'];
 let srcDragKey=null;
 let srcOpen={};
+let adOpen={};
 let regionMoscowChart=null, regionTopChart=null;
 let productsRevenueChart=null, productsCountChart=null;
 
 // ===== ОПРЕДЕЛЕНИЕ ГОРОДА ИЗ АДРЕСА =====
-const MSK_HINTS=['москва','мск','зеленоград','аминьевская','погонный','кибальчича','тверская','кузнецкий','лубянка','арбат','пресня','басманный','таганск','сокольники','измайлово','вднх','мкад','мкад','тушино','митино','медведково','отрадное','битца','кутузов','нагатино','даниловск','якиманка','люблино','крылатское','щукино','строгино','солнцево','переделкино','цум','гул','гум','петровка','охотный','театральн','ленинский','профсоюз','университет','воробь','лужник','динамо','сокол','аэропорт','речной','владыкино','петровско','тимирязев','дмитровск','алтуфьев','отрадное','бабушкин','свиблово','всх','бульвар рокоссовского','локомотив','семеновская','электрозавод','бауманск','курск','таганк','дубровка','марьино','brateevo','орехово','домодедов','царицыно','кантемиров','кашир','варшав','коломен','текстильщик','кузьмин','выхино','волгоградск','пролетарск','авиамото','энтузиаст','перово','новогиреев','новокосин','щелковск','черкизовск','партизанск','преображенск','сокольни','красносельск','нижегородск','лефортово','печатники','кузьминки','люблино','марьино'];
-const SPB_HINTS=['петербург','спб','питер','невы','петроград','васильев','в.о.','василеостров','адмиралтейск','владимирская','сенная','садовая','достоевск','обводный','фрунзенск','электросил','автово','кировский','балтийск','лиговск','лиговский','звездная','купецская','рыбацкое','обух','некрасов','московская','парк победы','звездная','пр. ветеранов','автов','пр. культуры','гражд','политех','пл. мужества','кадетская','приморская','черная речка','старая деревня','удельная','комендантский','пионерская','спарта','чкаловская','крестовский','елagin','еллагин','каменноостров','аптекарский','петровск','василеостров','горный','приморский','ланская','озерки','композиторская','пионерская','черная речка'];
-const KNOWN_CITIES=['краснодар','сочи','адлер','геленджик','анпа','новороссийск','екатеринбург','тагил','уральск','челябинск','магнитогорск','златоуст','миасс','новосибирск','бердск','омск','томск','барнаул','самара','тольятти','казань','челны','уфа','пермь','нижний новгород','дзержинск','саратов','энгельс','волгоград','волжский','ростов','таганрог','краснодар','воронеж','липецк','тула','калуга','тверь','ярославль','кострома','иваново','владимир','киров','ижевск','чебоксары','сочи','краснодар','ставрополь','пятигорск','владикавказ','грозный','махачкала','магас','нальчик','черкесск','архангельск','северодвинск','вологда','череповец','мурманск','петрозаводск','сыктывкар','владивосток','хабаровск','благовещенск','чита','улан-удэ','иркутск','братск','якутск','магадан','южно-сахалинск','калининград','смоленск','брянск','орел','курск','белгород','воронеж','липецк','тамбов','пенза','саранск','ульяновск','пенза','оренбург','орск','актобе','алматы','астана','нур-султан','минск','гродно','брест','кишинев','тбилиси','ереван','баку','душанбе','ашхабад','塔','дубай','доха'];
+const MSK_HINTS=['москва','мск','зеленоград','аминьевская','погонный','кибальчича','тверская','кузнецкий','лубянка','арбат','пресня','басманный','таганск','сокольники','измайлово','вднх','мкад','тушино','митино','медведково','отрадное','битца','кутузов','нагатино','даниловск','якиманка','люблино','крылатское','щукино','строгино','солнцево','переделкино','цум','гул','гум','петровка','охотный','театральн','ленинский','профсоюз','университет','воробь','лужник','динамо','сокол','аэропорт','речной','владыкино','петровско','тимирязев','дмитровск','алтуфьев','бауманск','курск','дубровка','марьино','орехово','домодедов','царицыно','кантемиров','кашир','варшав','коломен','текстильщик','кузьмин','выхино','волгоградск','пролетарск','авиамото','энтузиаст','перово','новогиреев','новокосин','щелковск','черкизовск','партизанск','преображенск','красносельск','нижегородск','лефортово','печатники','люблино'];
+const SPB_HINTS=['петербург','спб','питер','невы','петроград','васильев','в.о.','василеостров','адмиралтейск','владимирская','сенная','садовая','достоевск','обводный','фрунзенск','электросил','автово','кировский','балтийск','лиговск','лиговский','звездная','купецская','рыбацкое','обух','некрасов','московская','парк победы','пр. ветеранов','пр. культуры','гражд','политех','пл. мужества','кадетская','приморская','черная речка','старая деревня','удельная','комендантский','пионерская','спарта','чкаловская','крестовский','еллагин','каменноостров','аптекарский','петровск','горный','приморский','ланская','озерки','композиторская'];
+const KNOWN_CITIES=['краснодар','сочи','адлер','геленджик','анпа','новороссийск','екатеринбург','тагил','уральск','челябинск','магнитогорск','златоуст','миасс','новосибирск','бердск','омск','томск','барнаул','самара','тольятти','казань','челны','уфа','пермь','нижний новгород','дзержинск','саратов','энгельс','волгоград','волжский','ростов','таганрог','воронеж','липецк','тула','калуга','тверь','ярославль','кострома','иваново','владимир','киров','ижевск','чебоксары','ставрополь','пятигорск','владикавказ','грозный','махачкала','архангельск','северодвинск','вологда','череповец','мурманск','петрозаводск','сыктывкар','владивосток','хабаровск','благовещенск','чита','улан-удэ','иркутск','братск','якутск','магадан','южно-сахалинск','калининград','смоленск','брянск','орел','курск','белгород','тамбов','пенза','саранск','ульяновск','оренбург','орск','минск','тбилиси','химки','балашиха','мытищи','одинцово','красногорск','люберцы','подольск','домодедово','королёв','королев','щелково','реутов','дубна','клин','дмитров','сергиев посад','электросталь','железнодорожный','фрязино','пущино','протвино','чехов','серпухов','коломна','ногинск','раменское','олонецкая'];
 function extractCity(raw){
 let s=String(raw||'').trim();
 if(!s||s==='undefined'||s==='null')return 'Не указан';
 const low=s.toLowerCase();
 if(/^(не указан|нет адреса|не разглашается)$/.test(low))return 'Не указан';
-// самовывоз = Москва (шоурум)
-if(/самовывоз|из шоурума|офис|склад|сдек|курьер/.test(low)&&!/г\.|город|обл/.test(low))return 'Москва';
-// Московская область: ищем город внутри, иначе МО
+if(/самовывоз|из шоурума/.test(low))return 'Москва';
 if(/московск(ая|ой) (обл|о,)|подмосковье|мо,|мо /.test(low)){
 const mm=low.match(/г\.?\s*([а-яё][а-яё\-']{2,})/);
 if(mm&&!/москва|мск/.test(mm[1]))return capCity(mm[1]);
@@ -621,7 +642,7 @@ msUtmGroup=createMultiselect('ms-utm-group',FILTERS.utmMediumGroups||[],v=>Strin
 document.addEventListener('click',e=>{if(!e.target.closest('.ms-wrapper'))document.querySelectorAll('.ms-dropdown.open').forEach(d=>d.classList.remove('open'));});
 }
 function resetFilters(){msYear.setState([]);msMonth.setState([]);msType.setState([]);msStage.setState([]);msAbc.setState([]);msSource.setState([]);msSourceGroup.setState([]);msUtmGroup.setState([]);applyFilters();}
-function resetExpandState(){abcGroupOpen={A:false,B:false,C:false};abcClientOpen={};bcGroupOpen={};bcClientOpen={};iwClientOpen={};iwShowAll=false;clReasonOpen={};clClientOpen={};clShowAll=false;}
+function resetExpandState(){abcGroupOpen={A:false,B:false,C:false};abcClientOpen={};bcGroupOpen={};bcClientOpen={};iwClientOpen={};iwShowAll=false;clReasonOpen={};clClientOpen={};clShowAll=false;srcGroupOpen={};srcOpen={};adOpen={};}
 function initCompareSelects(){
 const y1=document.getElementById('cmp-year1'),y2=document.getElementById('cmp-year2');
 const m1=document.getElementById('cmp-month1'),m2=document.getElementById('cmp-month2');
@@ -958,9 +979,89 @@ if(year)deals=deals.filter(d=>d.year===parseInt(year));
 if(month)deals=deals.filter(d=>d.month===parseInt(month));
 if(groupFilter)deals=deals.filter(d=>d.sourceGroup===groupFilter);
 lastSourceDeals=deals;
+renderAdChannels(deals);
 renderSourceGroupsTable(deals);
 renderSourcesLineChart(deals);
 renderSourcesDetail(deals);
+}
+// ===== РЕКЛАМНЫЕ КАНАЛЫ (UTM) =====
+function renderAdChannels(deals){
+const adDeals=deals.filter(d=>(d.utmSource&&d.utmSource!=='none')||(d.utmCampaign)||(d.sourceGroup==='Реклама')||(d.referrer));
+const tbody=document.getElementById('ad-channels-body');
+const kpi=document.getElementById('ad-kpi');
+if(!adDeals.length){
+kpi.innerHTML='<div class="col-span-5 text-sm text-gray-500 bg-gray-50 rounded p-3">Нет сделок с UTM-разметкой за период. Проверьте, что колонки utm_* заполняются в CRM и Apps Script обновлён (новая версия развертывания).</div>';
+tbody.innerHTML='';
+return;
+}
+const won=adDeals.filter(isWon);
+const budget=adDeals.reduce((s,d)=>s+(d.amount||0),0);
+const rev=won.reduce((s,d)=>s+(d.amount||0),0);
+kpi.innerHTML=`
+<div class="bg-indigo-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Рекламных лидов</p><p class="text-xl font-bold text-indigo-700">${adDeals.length}</p></div>
+<div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Бюджет</p><p class="text-xl font-bold text-gray-800">${fmtMoney(budget)}</p></div>
+<div class="bg-green-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Успешных</p><p class="text-xl font-bold text-green-700">${won.length}</p></div>
+<div class="bg-green-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Выручка</p><p class="text-xl font-bold text-green-700">${fmtMoney(rev)}</p></div>
+<div class="bg-purple-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Конверсия</p><p class="text-xl font-bold text-purple-700">${(adDeals.length?won.length/adDeals.length*100:0).toFixed(1)}%</p></div>`;
+tbody.innerHTML='';
+// Иерархия: campaign -> source -> medium -> content/term
+const tree={};
+adDeals.forEach(d=>{
+const camp=d.utmCampaign||'(без кампании)';
+const src=d.utmSource||'(без source)';
+const med=d.utmMedium||'(без medium)';
+const cont=d.utmContent||d.utmTerm||'';
+if(!tree[camp])tree[camp]={deals:0,budget:0,won:0,rev:0,bySrc:{}};
+tree[camp].deals++;tree[camp].budget+=d.amount||0;
+if(isWon(d)){tree[camp].won++;tree[camp].rev+=d.amount||0;}
+if(!tree[camp].bySrc[src])tree[camp].bySrc[src]={deals:0,budget:0,won:0,rev:0,byMed:{},group:d.sourceGroup};
+tree[camp].bySrc[src].deals++;tree[camp].bySrc[src].budget+=d.amount||0;
+if(isWon(d)){tree[camp].bySrc[src].won++;tree[camp].bySrc[src].rev+=d.amount||0;}
+if(!tree[camp].bySrc[src].byMed[med])tree[camp].bySrc[src].byMed[med]={deals:0,budget:0,won:0,rev:0,byCont:{}};
+tree[camp].bySrc[src].byMed[med].deals++;tree[camp].bySrc[src].byMed[med].budget+=d.amount||0;
+if(isWon(d)){tree[camp].bySrc[src].byMed[med].won++;tree[camp].bySrc[src].byMed[med].rev+=d.amount||0;}
+if(cont){
+if(!tree[camp].bySrc[src].byMed[med].byCont[cont])tree[camp].bySrc[src].byMed[med].byCont[cont]={deals:0,budget:0,won:0,rev:0};
+tree[camp].bySrc[src].byMed[med].byCont[cont].deals++;tree[camp].bySrc[src].byMed[med].byCont[cont].budget+=d.amount||0;
+if(isWon(d)){tree[camp].bySrc[src].byMed[med].byCont[cont].won++;tree[camp].bySrc[src].byMed[med].byCont[cont].rev+=d.amount||0;}
+}
+});
+const cell=(n)=>`<td class="px-3 py-2 text-right">${n.deals}</td><td class="px-3 py-2 text-right">${fmtMoney(n.budget)}</td><td class="px-3 py-2 text-right text-green-700">${n.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(n.rev)}</td><td class="px-3 py-2 text-right font-bold text-indigo-700">${n.deals>0?((n.won/n.deals)*100).toFixed(1):'0.0'}%</td>`;
+Object.keys(tree).sort((a,b)=>tree[b].deals-tree[a].deals).forEach(camp=>{
+const C=tree[camp];
+const open1=adOpen[camp];
+const tr1=document.createElement('tr');tr1.className='clickable lvl1 border-b';
+tr1.innerHTML=`<td class="px-3 py-2 font-bold text-indigo-900"><span class="expand-icon ${open1?'open':''}">▶</span>🎯 ${camp}</td>${cell(C)}`;
+tr1.onclick=()=>{adOpen[camp]=!adOpen[camp];renderAdChannels(lastSourceDeals);};
+tbody.appendChild(tr1);
+if(!open1)return;
+Object.keys(C.bySrc).sort((a,b)=>C.bySrc[b].deals-C.bySrc[a].deals).forEach(src=>{
+const S=C.bySrc[src];
+const keyS=camp+'|'+src;
+const openS=adOpen[keyS];
+const tr2=document.createElement('tr');tr2.className='clickable lvl2 border-b';
+tr2.innerHTML=`<td class="px-3 py-2 pl-8 font-semibold text-purple-900"><span class="expand-icon ${openS?'open':''}">▶</span>→ ${src} <span class="text-xs text-gray-500">(${S.group||'—'})</span></td>${cell(S)}`;
+tr2.onclick=(e)=>{e.stopPropagation();adOpen[keyS]=!adOpen[keyS];renderAdChannels(lastSourceDeals);};
+tbody.appendChild(tr2);
+if(!openS)return;
+Object.keys(S.byMed).sort((a,b)=>S.byMed[b].deals-S.byMed[a].deals).forEach(med=>{
+const M=S.byMed[med];
+const keyM=keyS+'|'+med;
+const openM=adOpen[keyM];
+const tr3=document.createElement('tr');tr3.className='clickable lvl3 border-b';
+tr3.innerHTML=`<td class="px-3 py-2 pl-16 font-medium text-gray-800"><span class="expand-icon ${openM?'open':''}">▶</span>↳ ${med}</td>${cell(M)}`;
+tr3.onclick=(e)=>{e.stopPropagation();adOpen[keyM]=!adOpen[keyM];renderAdChannels(lastSourceDeals);};
+tbody.appendChild(tr3);
+if(!openM)return;
+Object.keys(M.byCont).sort((a,b)=>M.byCont[b].deals-M.byCont[a].deals).forEach(cont=>{
+const X=M.byCont[cont];
+const tr4=document.createElement('tr');tr4.className='lvl4 border-b';
+tr4.innerHTML=`<td class="px-3 py-2 pl-24 text-gray-600 text-xs">↳↳ ${cont}</td>${cell(X)}`;
+tbody.appendChild(tr4);
+});
+});
+});
+});
 }
 function renderSourceGroupsTable(deals){
 const byGroup={};
@@ -1070,8 +1171,7 @@ const tot={deals:0,won:0,budgetWon:0};
 l2keys.forEach(k=>{tot.deals+=tree[v1][k].deals;tot.won+=tree[v1][k].won;tot.budgetWon+=tree[v1][k].budgetWon;});
 const trH=document.createElement('tr');
 trH.className='bg-gray-100 font-bold';
-const label1=l1key==='group'?v1:v1;
-trH.innerHTML=`<td colspan="${srcColOrder.length}" class="px-3 py-2 text-gray-800">${label1} · ${tot.deals} сделок</td>`;
+trH.innerHTML=`<td colspan="${srcColOrder.length}" class="px-3 py-2 text-gray-800">${v1} · ${tot.deals} сделок</td>`;
 tbody.appendChild(trH);
 l2keys.sort().forEach(v2=>{
 const node=tree[v1][v2];
