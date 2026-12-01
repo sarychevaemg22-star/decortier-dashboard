@@ -518,7 +518,8 @@ let compareData={abc:[],bc:[],funnel:[]};
 let sourcesLineChart=null;
 let lineVisibility={leads:true,budget:true,success:true,successBudget:true,avgCheck:true};
 let lastSourceDeals=[];
-let srcGroupOpen={};
+let srcGroupOpen = {};
+let srcSourceOpen = {};
 let srcColOrder=['group','source','deals','won','budgetWon','avgCheck','conv'];
 let srcDragKey=null;
 let srcOpen={};
@@ -1079,10 +1080,11 @@ byGroup[g].leads++;byGroup[g].budget+=d.amount||0;
 if(isWon(d)){byGroup[g].won++;byGroup[g].wonBudget+=d.amount||0;}
 if(isLost(d)){byGroup[g].lost++;byGroup[g].lostBudget+=d.amount||0;}
 const s=d.source||'Не указан';
-if(!byGroup[g].bySource[s])byGroup[g].bySource[s]={leads:0,budget:0,won:0,wonBudget:0,lost:0,lostBudget:0};
+if(!byGroup[g].bySource[s])byGroup[g].bySource[s]={leads:0,budget:0,won:0,wonBudget:0,lost:0,lostBudget:0,list:[]};
 byGroup[g].bySource[s].leads++;byGroup[g].bySource[s].budget+=d.amount||0;
 if(isWon(d)){byGroup[g].bySource[s].won++;byGroup[g].bySource[s].wonBudget+=d.amount||0;}
 if(isLost(d)){byGroup[g].bySource[s].lost++;byGroup[g].bySource[s].lostBudget+=d.amount||0;}
+byGroup[g].bySource[s].list.push(d);
 });
 const tbody=document.getElementById('source-groups-table-body');
 tbody.innerHTML='';
@@ -1098,10 +1100,16 @@ tbody.appendChild(tr);
 if(isOpen){
 Object.entries(st.bySource).sort((a,b)=>b[1].leads-a[1].leads).forEach(([src,ss])=>{
 const sconv=ss.leads>0?((ss.won/ss.leads)*100).toFixed(1):'0.0';
+const keyOpen=g+'|'+src;
+const isSrcOpen=srcSourceOpen[keyOpen];
 const tr2=document.createElement('tr');
-tr2.className='sub-row border-b';
-tr2.innerHTML=`<td class="px-3 py-1.5 pl-8 text-sm text-gray-600">↳ ${src}</td><td class="px-3 py-1.5 text-right text-sm">${ss.leads}</td><td class="px-3 py-1.5 text-right text-sm">${fmtMoney(ss.budget)}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${ss.won}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${fmtMoney(ss.wonBudget)}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${ss.lost}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${fmtMoney(ss.lostBudget)}</td><td class="px-3 py-1.5 text-right text-sm font-semibold text-indigo-700">${sconv}%</td>`;
+tr2.className='clickable sub-row border-b hover:bg-gray-100';
+tr2.innerHTML=`<td class="px-3 py-1.5 pl-8 text-sm text-gray-600"><span class="expand-icon ${isSrcOpen?'open':''}">▶</span>↳ ${src} <span class="text-xs text-gray-400">(${ss.leads} сделок)</span></td><td class="px-3 py-1.5 text-right text-sm">${ss.leads}</td><td class="px-3 py-1.5 text-right text-sm">${fmtMoney(ss.budget)}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${ss.won}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${fmtMoney(ss.wonBudget)}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${ss.lost}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${fmtMoney(ss.lostBudget)}</td><td class="px-3 py-1.5 text-right text-sm font-semibold text-indigo-700">${sconv}%</td>`;
+tr2.onclick=(e)=>{e.stopPropagation();srcSourceOpen[keyOpen]=!srcSourceOpen[keyOpen];renderSourceGroupsTable(lastSourceDeals);};
 tbody.appendChild(tr2);
+if(isSrcOpen && ss.list && ss.list.length){
+renderDealRows(ss.list, tbody, 8);
+}
 });
 }
 });
