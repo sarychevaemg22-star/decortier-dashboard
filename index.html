@@ -56,10 +56,6 @@
 .lvl2 { background:#f5f3ff; }
 .lvl3 { background:#faf5ff; }
 .lvl4 { background:#ffffff; }
-.row-highlight { background:#fffbeb !important; }
-.plan-gap { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700; }
-.plan-gap.ok { background:#dcfce7; color:#166534; }
-.plan-gap.bad { background:#fee2e2; color:#b42318; }
 .insight-card { padding:16px 20px; border-radius:12px; border-left:4px solid; margin-bottom:10px; }
 .insight-card .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.5px; opacity:.7; margin-bottom:4px; }
 .insight-card .val { font-size:17px; font-weight:700; margin-bottom:4px; }
@@ -513,7 +509,7 @@
 <!-- ВКЛАДКА СЕГМЕНТАЦИЯ -->
 <div id="tab-segmentation-content" class="hidden space-y-6">
 <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-<h2 class="text-xl font-bold text-gray-800 mb-4">Сегментация базы: по размеру сделки и источнику</h2>
+<h2 class="text-xl font-bold text-gray-800 mb-4">📊 Сегментация базы: по размеру сделки и источнику</h2>
 <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
 <div class="bg-indigo-50 p-3 rounded-lg text-center">
 <p class="text-xs text-gray-500">Выручка / мес</p>
@@ -834,7 +830,6 @@ function renderSegInsights(data) {
   const best = byConv[0];
   const worst = byConv[byConv.length - 1];
   const topRpl = byRpl[0];
-  const totalRev = rows.reduce((s,r) => s + r.successSum, 0);
   const insights = [
     `<div class="insight-card insight-best">
       <div class="lbl">🏆 Лучшая конверсия</div>
