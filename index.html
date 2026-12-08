@@ -369,9 +369,10 @@
 <div><label class="text-xs text-gray-500 mb-1 block">Группа источника</label><select id="src-group-filter" class="w-full border border-gray-200 rounded p-2 text-sm" onchange="renderSources()"><option value="">Все группы</option></select></div>
 </div>
 </div>
+<!-- РЕКЛАМНЫЕ КАНАЛЫ (UTM) — НОВАЯ ИЕРАРХИЯ source -> medium -->
 <div class="bg-white p-5 rounded-xl shadow-sm border border-indigo-200">
 <h3 class="text-lg font-bold text-indigo-800 mb-2">Рекламные каналы (UTM)</h3>
-<p class="text-xs text-gray-500 mb-4">Иерархия: <b>utm_medium → utm_source → utm_campaign → utm_content / utm_term</b>. Показаны сделки с любой UTM-разметкой (в т.ч. восстановленные из referrer). Клик по строке — раскрыть следующий уровень.</p>
+<p class="text-xs text-gray-500 mb-4">Иерархия: <b>utm_source → utm_medium → utm_campaign → utm_content / utm_term</b>. Показаны сделки с любой UTM-разметкой (в т.ч. восстановленные из referrer). Клик по строке — раскрыть следующий уровень.</p>
 <div id="ad-kpi" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4"></div>
 <div class="overflow-x-auto">
 <table class="min-w-full text-sm">
@@ -541,7 +542,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-2" id="seg-title">Сегмент А — «Звёзды» индустрии</h3>
-<p class="text-sm text-gray-600" id="seg-desc">Бюро и дизайнеры с чеками 15-20+ млн, объектами 500+ м², публикациями в AD/Салон/Elle Decoration. Работают с ЖК де-люкс.</p>
+<p class="text-sm text-gray-600" id="seg-desc">Бюро и дизайнеры с LTV ≥ 5 млн и дополнительными критериями (площадь ≥ 500 м², 2+ премиум-бренда, ЖК де-люкс, публикации в AD/Салон/Elle Decoration).</p>
 <p class="text-xs text-gray-500 mt-2" id="seg-criteria"><b>Критерии:</b> LTV ≥ 15 млн ₽ ИЛИ (LTV ≥ 5 млн + площадь ≥ 500 м²) ИЛИ (LTV ≥ 5 млн + 2+ премиум-бренда) ИЛИ (LTV ≥ 5 млн + ЖК де-люкс) ИЛИ (LTV ≥ 5 млн + упоминания AD/Салон Интерьер/Elle Decoration). <b>Клиенты с LTV=0 не попадают в А.</b></p>
 </div>
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -653,21 +654,25 @@ let adOpen={};
 let regionMoscowChart=null, regionTopChart=null;
 let productsRevenueChart=null, productsCountChart=null;
 
+// ===== СЕГМЕНТАЦИЯ: справочники =====
+const PREMIUM_BRANDS = ['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
+const DELUXE_JK = ['luzhniki collection','садовые кварталы','бродский','бадаевский','neva towers','capital towers','сердце столицы','ильинка','ilinka','phantom','лаврушинский','mir park','headliner','bassart','зарядье','negrant','dniprovo','toronto','vavilov','чистые пруды','остожка','pavlovsky','lisievsky','kamennogorskaya','myakinino park','авиатор','семейный парк','families park','prime park','prime time','форст','forst','alia','символ','will towers','рэдиссон','барвиха','жабровицы','новониколино','вешки','каменка','довиль','агаларов','эстейд','резиденция 40'];
+const AREA_REGEX = /(\d{2,4})\s*(м²|м2|кв\.?\s?м|кв\.м|м\.м|метров)/gi;
+
 // ===== СЛОВАРЬ АЛИАСОВ КОМПАНИЙ =====
-// Ключ = нормализованное имя (lower, без пунктуации), значение = каноническое имя
 const COMPANY_ALIASES = {
   'redrobot': 'RedRobot', 'red robot': 'RedRobot',
   'бороса': 'Borosa', 'borosa': 'Borosa',
-  'ia buro': 'IA BURO', 'ia.buro': 'IA BURO', 'iа buro': 'IA BURO',
+  'ia buro': 'IA BURO', 'ia.buro': 'IA BURO',
   'кандидат на бз': 'Кандидат на б/з', 'кандидат набз': 'Кандидат на б/з', 'кандидат на б/з': 'Кандидат на б/з',
   'blockstudio': 'BlockStudio', 'block studio': 'BlockStudio',
   'баухаус': 'Bauhaus', 'bauhaus': 'Bauhaus',
   'lets architect': "Let's Architect", "let's architect": "Let's Architect",
   'точка дизайна': 'Точка Дизайна', 'точкадизайна': 'Точка Дизайна', 'ооо точка дизайна': 'Точка Дизайна',
-  'архитектурное бюро сретенка': 'Архитектурное Бюро Сретенка', 'архитектурное бюро среттенка': 'Архитектурное Бюро Сретенка',
+  'архитектурное бюро сретенка': 'Архитектурное Бюро Сретенка',
   'archpro': 'Archpro', 'arch-pro': 'Archpro',
-  'эльформа': 'ElForma', 'эль форма': 'ElForma', 'elforma': 'ElForma', 'el forma': 'ElForma', 'el`forma': 'ElForma',
-  'студия архитектуры и дизайна elforma': 'ElForma', 'студия архитектуры и дизайна elforma': 'ElForma',
+  'эльформа': 'ElForma', 'эль форма': 'ElForma', 'elforma': 'ElForma', 'el forma': 'ElForma', "el'forma": 'ElForma',
+  'студия архитектуры и дизайна elforma': 'ElForma', "студия архитектуры и дизайна el'forma": 'ElForma',
   'арт-проект': 'АртПроект', 'артпроект': 'АртПроект',
   'а в кубе': 'АВКУБЕ', 'авкубе': 'АВКУБЕ',
   'геометрия': 'Геометрия', 'ооо геометрия': 'Геометрия',
@@ -678,14 +683,14 @@ const COMPANY_ALIASES = {
   'полина пидцан': 'Polina Pidtsan', 'polina pidtsan': 'Polina Pidtsan',
   'ооо алтерна': 'Альтерна', 'алтерна': 'Альтерна',
   'архбюро': 'Архбюро', 'арх бюро': 'Архбюро',
-  'buro_13': 'Buro 13', 'buro 13': 'Buro 13',
+  'buro 13': 'Buro 13', 'buro13': 'Buro 13',
   'do design': 'DoDesign', 'dodesign': 'DoDesign',
   'евродом': 'ЕвроДОМ', 'евро дом': 'ЕвроДОМ',
   'ооо курорт манжерок': 'Курорт Манжерок', 'курорт манжерок': 'Курорт Манжерок',
   'ооо мебель': 'Мёбель', 'мебель': 'Мёбель',
   'олга': 'Ольга',
   'строймонтаж': 'Строймонтаж', 'строй монтаж': 'Строймонтаж',
-  'ооо строительный двор комплектация': 'Строительный Двор.Комплектация', 'строительный двор.комплектация': 'Строительный Двор.Комплектация',
+  'строительный двор комплектация': 'Строительный Двор.Комплектация',
   'ооо форси': 'ФорСи', 'форси': 'ФорСи',
   'дэфидд эстейт': 'ДЭФИДД ЭСТЕЙТ', 'дэфиддэстейт': 'ДЭФИДД ЭСТЕЙТ',
   'парцель пропетриз': 'Парцель Пропетриз', 'парцельпропетриз': 'Парцель Пропетриз',
@@ -702,7 +707,6 @@ const COMPANY_ALIASES = {
   'антон петров': 'Антон Петров',
   'дизайн-студия юлии маркос': 'Дизайн-студия Юлии Маркос', 'дизайн студия юлии маркос': 'Дизайн-студия Юлии Маркос',
   'ферреро-эстейт': 'Ферреро-Эстейт', 'ферреро эстейт': 'Ферреро-Эстейт',
-  'хаузблок': 'Хаузблок', 'house block': 'Хаузблок',
   'идем': 'IDEM', 'idem': 'IDEM',
   'коперник': 'Коперник',
   'вешки': 'Вешки',
@@ -710,7 +714,6 @@ const COMPANY_ALIASES = {
   'ооо мирс': 'ООО Мирс', 'мирс': 'ООО Мирс',
 };
 
-// Нормализация имени для поиска в словаре
 function normalizeForMatch(name) {
   if (!name) return '';
   return name.toLowerCase()
@@ -722,13 +725,10 @@ function normalizeForMatch(name) {
     .trim();
 }
 
-// Получить каноническое имя компании
 function getCanonicalName(name) {
   if (!name) return 'Без имени';
   const normalized = normalizeForMatch(name);
-  // Точное совпадение
   if (COMPANY_ALIASES[normalized]) return COMPANY_ALIASES[normalized];
-  // Частичное совпадение: если нормализованное имя содержит ключ алиаса
   for (const key in COMPANY_ALIASES) {
     if (normalized.includes(key) || key.includes(normalized)) {
       return COMPANY_ALIASES[key];
@@ -737,13 +737,9 @@ function getCanonicalName(name) {
   return name;
 }
 
-// ===== СЕГМЕНТАЦИЯ =====
-const PREMIUM_BRANDS = ['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
-const DELUXE_JK = ['luzhniki collection','садовые кварталы','бродский','бадаевский','neva towers','capital towers','сердце столицы','ильинка','ilinka','phantom','лаврушинский','mir park','headliner','bassart','зарядье','negrant','dniprovo','toronto','vavilov','чистые пруды','остожка','pavlovsky','lisievsky','kamennogorskaya','myakinino park','авиатор','семейный парк','families park','prime park','prime time','форст','forst','alia','символ','will towers','рэдиссон','барвиха','жабровицы','новониколино','вешки','каменка','довиль','агаларов','эстейд','резиденция 40'];
-const AREA_REGEX = /(\d{2,4})\s*(м²|м2|кв\.?\s?м|кв\.м|м\.м|метров)/gi;
 const SEG_INFO = {
-  A: { title:'Сегмент А — «Звёзды» индустрии', desc:'Бюро и дизайнеры с LTV ≥ 5 млн и дополнительными критериями (площадь ≥ 500 м², 2+ премиум-бренда, ЖК де-люкс, публикации в AD/Салон/Elle Decoration).', criteria:'LTV ≥ 15 млн ₽ ИЛИ (LTV ≥ 5 млн И площадь ≥ 500 м²) ИЛИ (LTV ≥ 5 млн И 2+ премиум-бренда) ИЛИ (LTV ≥ 5 млн И ЖК де-люкс) ИЛИ (LTV ≥ 5 млн И упоминания AD/Салон Интерьер/Elle Decoration). Клиенты с LTV=0 НЕ попадают в А.', icon:'🔴', color:'red', activeClass:'active-a', inactiveClass:'inactive-a' },
-  B: { title:'Сегмент Б — «Рабочие лошадки» премиум-рынка', desc:'Дизайнеры с LTV 1-15 млн, квартирами 80-500 м² в ЖК бизнес-класса. До 10 проектов в год, активный Instagram 1000+, ценят системность и сроки. Также клиенты с большими объектами (≥500 м²), но без заказов.', criteria:'LTV 1-15 млн ₽ ИЛИ площадь объекта 80-500 м² И LTV > 0 ИЛИ 1 премиум-бренд при LTV ≥ 1 млн ИЛИ дизайнер/архитектор с LTV ≥ 1 млн ИЛИ площадь ≥ 500 м² при LTV = 0', icon:'🟡', color:'amber', activeClass:'active-b', inactiveClass:'inactive-b' },
+  A: { title:'Сегмент А — «Звёзды» индустрии', desc:'Бюро и дизайнеры с LTV ≥ 5 млн и дополнительными критериями (площадь ≥ 500 м², 2+ премиум-бренда, ЖК де-люкс, публикации в AD/Салон/Elle Decoration).', criteria:'LTV ≥ 15 млн ₽ ИЛИ (LTV ≥ 5 млн + площадь ≥ 500 м²) ИЛИ (LTV ≥ 5 млн + 2+ премиум-бренда) ИЛИ (LTV ≥ 5 млн + ЖК де-люкс) ИЛИ (LTV ≥ 5 млн + упоминания AD/Салон Интерьер/Elle Decoration). Клиенты с LTV=0 НЕ попадают в А.', icon:'🔴', color:'red', activeClass:'active-a', inactiveClass:'inactive-a' },
+  B: { title:'Сегмент Б — «Рабочие лошадки» премиум-рынка', desc:'Дизайнеры с LTV 1-15 млн, квартирами 80-500 м² в ЖК бизнес-класса. До 10 проектов в год, активный Instagram 1000+, ценят системность и сроки. Также клиенты с большими объектами (≥500 м²), но без заказов.', criteria:'LTV 1-15 млн ₽ ИЛИ площадь объекта 80-500 м² при LTV > 0 ИЛИ 1 премиум-бренд при LTV ≥ 1 млн ИЛИ дизайнер/архитектор с LTV ≥ 1 млн ИЛИ площадь ≥ 500 м² при LTV = 0', icon:'🟡', color:'amber', activeClass:'active-b', inactiveClass:'inactive-b' },
   C: { title:'Сегмент С — Начинающие / B2C', desc:'Частные клиенты, начинающие дизайнеры, небольшие объекты. Остальные, не попавшие в А и Б.', criteria:'Остальные клиенты (включая B2C, эконом/комфорт, мелкие проекты, LTV < 1 млн без доп. критериев)', icon:'🟢', color:'emerald', activeClass:'active-c', inactiveClass:'inactive-c' }
 };
 
@@ -760,63 +756,41 @@ function extractBrands(text) { const low = (text || '').toLowerCase(); return PR
 function extractJK(text) { const low = (text || '').toLowerCase(); return DELUXE_JK.filter(jk => low.includes(jk.toLowerCase())); }
 function extractArea(text) { const m = (text || '').match(AREA_REGEX); if (!m) return null; const nums = m.map(x => parseInt(x)); return nums.length ? Math.max(...nums) : null; }
 
-// ===== ИСПРАВЛЕННАЯ СЕГМЕНТАЦИЯ =====
 function classifyClientSeg(client) {
   const text = (client.company + ' ' + client.positions.join(' ') + ' ' + client.brands.join(' ') + ' ' + client.deals.map(d => d.dealName || '').join(' ')).toLowerCase();
-  const ltv = client.ltv; // уже посчитан как сумма успешных
+  const ltv = client.ltv;
   const maxArea = client.maxArea;
   const premiumHits = client.brands.length;
   const deluxeJK = client.jk.length;
   const isB2C = client.clientTypes.some(t => (t || '').toLowerCase().includes('частник') || (t || '').toLowerCase().includes('b2c'));
   const isDesigner = text.includes('дизайнер') || text.includes('архитект') || text.includes('бюро') || text.includes('studio') || text.includes('design');
-
-  // === СЕГМЕНТ А (только при LTV > 0) ===
   if (ltv >= 15000000) return 'A';
   if (ltv >= 5000000 && maxArea && maxArea >= 500) return 'A';
   if (ltv >= 5000000 && deluxeJK >= 1) return 'A';
   if (ltv >= 5000000 && premiumHits >= 2) return 'A';
   if (ltv >= 5000000 && /\barchitectural digest\b|\bad\s*журнал|\bжурнал\s*ad\b|interior\+design|\bсалон\s*интерьер\b|\bsalon\s*interior\b|elle\s*decoration|\bэль\s*декор\b/i.test(text)) return 'A';
-
-  // === СЕГМЕНТ С (нецелевые) ===
   if (isB2C) return 'C';
   if (text.includes('не целевой') || text.includes('нецелевой')) return 'C';
   if (text.includes('эконом') || text.includes('комфорт')) return 'C';
   if (ltv > 0 && ltv < 500000 && client.deals.length <= 2) return 'C';
-
-  // === СЕГМЕНТ Б ===
   if (ltv >= 1000000 && ltv < 15000000) return 'B';
   if (maxArea && maxArea >= 80 && maxArea < 500 && ltv > 0) return 'B';
-  if (maxArea && maxArea >= 500 && ltv === 0) return 'B'; // большие объекты без заказов → Б
+  if (maxArea && maxArea >= 500 && ltv === 0) return 'B';
   if (premiumHits >= 1 && ltv >= 1000000) return 'B';
   if (isDesigner && ltv >= 1000000) return 'B';
-
   return 'C';
 }
 
-// ===== ПОСТРОЕНИЕ КЛИЕНТОВ С ДЕДУПЛИКАЦИЕЙ =====
 function buildClientsForSeg(deals) {
   const clients = {};
   deals.forEach(d => {
-    // Нормализуем имя компании
     const canonicalName = getCanonicalName(d.client);
     const key = canonicalName.trim().toLowerCase();
-    
     if (!clients[key]) {
-      clients[key] = {
-        company: canonicalName,
-        aliases: new Set(), // все варианты написания
-        positions: new Set(),
-        clientTypes: new Set(),
-        brands: new Set(),
-        jk: new Set(),
-        areas: [],
-        text: '',
-        deals: [],
-        roles: new Set()
-      };
+      clients[key] = { company: canonicalName, aliases: new Set(), positions: new Set(), clientTypes: new Set(), brands: new Set(), jk: new Set(), areas: [], text: '', deals: [], roles: new Set() };
     }
     const c = clients[key];
-    c.aliases.add(d.client); // сохраняем все варианты
+    c.aliases.add(d.client);
     if (d.dealName) c.positions.add(d.dealName);
     if (d.type) c.clientTypes.add(d.type);
     const fullText = (d.dealName || '') + ' ' + (d.client || '') + ' ' + (d.product || '');
@@ -828,24 +802,10 @@ function buildClientsForSeg(deals) {
     c.roles.add(extractClientRole(fullText));
     c.deals.push(d);
   });
-  
   return Object.values(clients).map(c => {
     const wonDeals = c.deals.filter(isWon);
     const ltv = wonDeals.reduce((s, d) => s + (d.amount || 0), 0);
-    return {
-      ...c,
-      positions: [...c.positions],
-      clientTypes: [...c.clientTypes],
-      brands: [...c.brands],
-      jk: [...c.jk],
-      roles: [...c.roles],
-      aliases: [...c.aliases],
-      ltv: ltv,
-      successDeals: wonDeals.length,
-      avgCheck: wonDeals.length ? Math.round(ltv / wonDeals.length) : 0,
-      maxArea: c.areas.length ? Math.max(...c.areas) : null,
-      segment: null
-    };
+    return { ...c, positions: [...c.positions], clientTypes: [...c.clientTypes], brands: [...c.brands], jk: [...c.jk], roles: [...c.roles], aliases: [...c.aliases], ltv: ltv, successDeals: wonDeals.length, avgCheck: wonDeals.length ? Math.round(ltv / wonDeals.length) : 0, maxArea: c.areas.length ? Math.max(...c.areas) : null, segment: null };
   });
 }
 
@@ -1000,6 +960,7 @@ const KNOWN_CITIES=['краснодар','сочи','адлер','гелендж
 function extractCity(raw){let s=String(raw||'').trim();if(!s||s==='undefined'||s==='null')return 'Не указан';const low=s.toLowerCase();if(/^(не указан|нет адреса|не разглашается)$/.test(low))return 'Не указан';if(/самовывоз|из шоурума/.test(low))return 'Москва';if(/московск(ая|ой) (обл|о,)|подмосковье|мо,|мо /.test(low)){const mm=low.match(/г\.?\s*([а-яё][а-яё\-']{2,})/);if(mm&&!/москва|мск/.test(mm[1]))return capCity(mm[1]);return 'Московская область';}if(/(москва|мск|зеленоград)/.test(low))return 'Москва';for(const h of MSK_HINTS){if(low.includes(h))return 'Москва';}if(/(петербург|спб|питер)/.test(low))return 'Санкт-Петербург';for(const h of SPB_HINTS){if(low.includes(h))return 'Санкт-Петербург';}const mm=low.match(/(?:^|[,.\s(])г\.?\s*([а-яёa-z][а-яёa-z\-']{2,})/);if(mm){const c=mm[1];if(/москва|мск/.test(c))return 'Москва';if(/петербург|спб|питер/.test(c))return 'Санкт-Петербург';return capCity(c);}for(const c of KNOWN_CITIES){if(low.includes(c))return capCity(c);}const first=low.split(/[,;]/)[0].trim();if(first.length<=30&&!/ул|пр|пер|ш|д\.|кв|корп|подъезд|этаж|жк|бц|тц/.test(first))return capCity(first);return 'Другое';}
 function capCity(c){return c.charAt(0).toUpperCase()+c.slice(1);}
 
+// ===== ОПРЕДЕЛЕНИЕ ГРУППЫ ИСТОЧНИКА =====
 function determineSourceGroup(source) {
   if (!source || source === 'Не указан') return 'Не указан';
   const src = source.toLowerCase();
@@ -1268,6 +1229,8 @@ const totalConversion=total>0?((count/total)*100).toFixed(1):'0.0';
 container.innerHTML+=`<div class="flex flex-col md:flex-row md:items-center"><div class="w-full md:w-48 text-sm font-semibold text-gray-700 mb-1 md:mb-0">${names[i]}</div><div class="flex-1 mx-0 md:mx-4"><div class="bg-gray-100 rounded-full h-8 relative overflow-hidden"><div class="bg-indigo-600 h-8 rounded-full funnel-bar flex items-center justify-end pr-3 text-white text-sm font-bold shadow-sm" style="width:${Math.max(widthPercent,2)}%">${count}</div></div></div><div class="w-full md:w-64 text-xs text-gray-600 text-left md:text-right mt-1 md:mt-0 leading-tight"><div>${i===0?'Всего лидов':'Конверсия с пред. этапа'}: ${i===0?count:conversion+'%'}</div><div class="text-indigo-600 font-bold">Общая конверсия от лидов: ${totalConversion}%</div></div></div>`;
 });
 }
+
+// ===== renderDealRows с поддержкой доп. полей (showExtra) =====
 function renderDealRows(dealsList,tbody,colspan,showExtra){
 dealsList.forEach(d=>{
 const tr=document.createElement('tr');tr.className='deal-row';
@@ -1290,6 +1253,7 @@ tr.innerHTML=`<td colspan="${colspan}" class="pl-12"><div class="flex flex-wrap 
 tbody.appendChild(tr);
 });
 }
+
 function renderABCTable(){
 const tbody=document.getElementById('abc-table-body');tbody.innerHTML='';
 const groups={A:[],B:[],C:[]};
@@ -1444,6 +1408,7 @@ if(isExp)renderDealRows(c.dealsList,tbody,5);
 if(!clShowAll&&reasons.length>CL_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-red-600 hover:underline font-medium" onclick="clShowAll=true;renderClosed();">Показать все ${reasons.length} причин (скрыто ${reasons.length-CL_LIMIT})</button></td>`;tbody.appendChild(trBtn);}
 else if(clShowAll&&reasons.length>CL_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-gray-500 hover:underline" onclick="clShowAll=false;renderClosed();">Свернуть до 20</button></td>`;tbody.appendChild(trBtn);}
 }
+
 function renderSources(){
 const year=document.getElementById('src-year').value;
 const month=document.getElementById('src-month').value;
@@ -1458,6 +1423,8 @@ renderSourceGroupsTable(deals);
 renderSourcesLineChart(deals);
 renderSourcesDetail(deals);
 }
+
+// ===== РЕКЛАМНЫЕ КАНАЛЫ (UTM) — НОВАЯ ИЕРАРХИЯ: source -> medium -> campaign -> content =====
 function renderAdChannels(deals){
 const adDeals=deals.filter(d=>(d.utmSource&&d.utmSource!=='none')||(d.utmCampaign)||(determineSourceGroup(d.source)==='Реклама')||(d.referrer));
 const tbody=document.getElementById('ad-channels-body');
@@ -1470,50 +1437,56 @@ return;
 const won=adDeals.filter(isWon);
 const budget=adDeals.reduce((s,d)=>s+(d.amount||0),0);
 const rev=won.reduce((s,d)=>s+(d.amount||0),0);
-kpi.innerHTML=`<div class="bg-indigo-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Рекламных лидов</p><p class="text-xl font-bold text-indigo-700">${adDeals.length}</p></div><div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Бюджет</p><p class="text-xl font-bold text-gray-800">${fmtMoney(budget)}</p></div><div class="bg-green-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Успешных</p><p class="text-xl font-bold text-green-700">${won.length}</p></div><div class="bg-green-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Выручка</p><p class="text-xl font-bold text-green-700">${fmtMoney(rev)}</p></div><div class="bg-purple-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Конверсия</p><p class="text-xl font-bold text-purple-700">${(adDeals.length?won.length/adDeals.length*100:0).toFixed(1)}%</p></div>`;
+kpi.innerHTML=`
+<div class="bg-indigo-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Рекламных лидов</p><p class="text-xl font-bold text-indigo-700">${adDeals.length}</p></div>
+<div class="bg-gray-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Бюджет</p><p class="text-xl font-bold text-gray-800">${fmtMoney(budget)}</p></div>
+<div class="bg-green-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Успешных</p><p class="text-xl font-bold text-green-700">${won.length}</p></div>
+<div class="bg-green-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Выручка</p><p class="text-xl font-bold text-green-700">${fmtMoney(rev)}</p></div>
+<div class="bg-purple-50 p-3 rounded-lg text-center"><p class="text-xs text-gray-500">Конверсия</p><p class="text-xl font-bold text-purple-700">${(adDeals.length?won.length/adDeals.length*100:0).toFixed(1)}%</p></div>`;
 tbody.innerHTML='';
+// Иерархия: source -> medium -> campaign -> content/term -> СДЕЛКИ
 const tree={};
 adDeals.forEach(d=>{
-const med=d.utmMedium||'(без medium)';
 const src=d.utmSource||'(без source)';
+const med=d.utmMedium||'(без medium)';
 const camp=d.utmCampaign||'(без кампании)';
 const cont=d.utmContent||d.utmTerm||'(без content)';
-if(!tree[med])tree[med]={deals:0,budget:0,won:0,rev:0,bySrc:{}};
-tree[med].deals++;tree[med].budget+=d.amount||0;
-if(isWon(d)){tree[med].won++;tree[med].rev+=d.amount||0;}
-if(!tree[med].bySrc[src])tree[med].bySrc[src]={deals:0,budget:0,won:0,rev:0,byCamp:{},group:d.sourceGroup||determineSourceGroup(d.source)};
-tree[med].bySrc[src].deals++;tree[med].bySrc[src].budget+=d.amount||0;
-if(isWon(d)){tree[med].bySrc[src].won++;tree[med].bySrc[src].rev+=d.amount||0;}
-if(!tree[med].bySrc[src].byCamp[camp])tree[med].bySrc[src].byCamp[camp]={deals:0,budget:0,won:0,rev:0,byCont:{}};
-tree[med].bySrc[src].byCamp[camp].deals++;tree[med].bySrc[src].byCamp[camp].budget+=d.amount||0;
-if(isWon(d)){tree[med].bySrc[src].byCamp[camp].won++;tree[med].bySrc[src].byCamp[camp].rev+=d.amount||0;}
-if(!tree[med].bySrc[src].byCamp[camp].byCont[cont])tree[med].bySrc[src].byCamp[camp].byCont[cont]={deals:0,budget:0,won:0,rev:0,list:[]};
-tree[med].bySrc[src].byCamp[camp].byCont[cont].deals++;
-tree[med].bySrc[src].byCamp[camp].byCont[cont].budget+=d.amount||0;
-if(isWon(d)){tree[med].bySrc[src].byCamp[camp].byCont[cont].won++;tree[med].bySrc[src].byCamp[camp].byCont[cont].rev+=d.amount||0;}
-tree[med].bySrc[src].byCamp[camp].byCont[cont].list.push(d);
+if(!tree[src])tree[src]={deals:0,budget:0,won:0,rev:0,byMed:{}};
+tree[src].deals++;tree[src].budget+=d.amount||0;
+if(isWon(d)){tree[src].won++;tree[src].rev+=d.amount||0;}
+if(!tree[src].byMed[med])tree[src].byMed[med]={deals:0,budget:0,won:0,rev:0,byCamp:{},group:d.sourceGroup||determineSourceGroup(d.source)};
+tree[src].byMed[med].deals++;tree[src].byMed[med].budget+=d.amount||0;
+if(isWon(d)){tree[src].byMed[med].won++;tree[src].byMed[med].rev+=d.amount||0;}
+if(!tree[src].byMed[med].byCamp[camp])tree[src].byMed[med].byCamp[camp]={deals:0,budget:0,won:0,rev:0,byCont:{}};
+tree[src].byMed[med].byCamp[camp].deals++;tree[src].byMed[med].byCamp[camp].budget+=d.amount||0;
+if(isWon(d)){tree[src].byMed[med].byCamp[camp].won++;tree[src].byMed[med].byCamp[camp].rev+=d.amount||0;}
+if(!tree[src].byMed[med].byCamp[camp].byCont[cont])tree[src].byMed[med].byCamp[camp].byCont[cont]={deals:0,budget:0,won:0,rev:0,list:[]};
+tree[src].byMed[med].byCamp[camp].byCont[cont].deals++;
+tree[src].byMed[med].byCamp[camp].byCont[cont].budget+=d.amount||0;
+if(isWon(d)){tree[src].byMed[med].byCamp[camp].byCont[cont].won++;tree[src].byMed[med].byCamp[camp].byCont[cont].rev+=d.amount||0;}
+tree[src].byMed[med].byCamp[camp].byCont[cont].list.push(d);
 });
 const cell=(n)=>`<td class="px-3 py-2 text-right">${n.deals}</td><td class="px-3 py-2 text-right">${fmtMoney(n.budget)}</td><td class="px-3 py-2 text-right text-green-700">${n.won}</td><td class="px-3 py-2 text-right text-green-700">${fmtMoney(n.rev)}</td><td class="px-3 py-2 text-right font-bold text-indigo-700">${n.deals>0?((n.won/n.deals)*100).toFixed(1):'0.0'}%</td>`;
-Object.keys(tree).sort((a,b)=>tree[b].deals-tree[a].deals).forEach(med=>{
-const M=tree[med];
-const open1=adOpen[med];
+Object.keys(tree).sort((a,b)=>tree[b].deals-tree[a].deals).forEach(src=>{
+const S=tree[src];
+const open1=adOpen[src];
 const tr1=document.createElement('tr');tr1.className='clickable lvl1 border-b';
-tr1.innerHTML=`<td class="px-3 py-2 font-bold text-indigo-900"><span class="expand-icon ${open1?'open':''}">▶</span>🎯 ${med}</td>${cell(M)}`;
-tr1.onclick=()=>{adOpen[med]=!adOpen[med];renderAdChannels(lastSourceDeals);};
+tr1.innerHTML=`<td class="px-3 py-2 font-bold text-indigo-900"><span class="expand-icon ${open1?'open':''}">▶</span>🎯 ${src}</td>${cell(S)}`;
+tr1.onclick=()=>{adOpen[src]=!adOpen[src];renderAdChannels(lastSourceDeals);};
 tbody.appendChild(tr1);
 if(!open1)return;
-Object.keys(M.bySrc).sort((a,b)=>M.bySrc[b].deals-M.bySrc[a].deals).forEach(src=>{
-const S=M.bySrc[src];
-const keyS=med+'|'+src;
-const openS=adOpen[keyS];
+Object.keys(S.byMed).sort((a,b)=>S.byMed[b].deals-S.byMed[a].deals).forEach(med=>{
+const M=S.byMed[med];
+const keyM=src+'|'+med;
+const openM=adOpen[keyM];
 const tr2=document.createElement('tr');tr2.className='clickable lvl2 border-b';
-tr2.innerHTML=`<td class="px-3 py-2 pl-8 font-semibold text-purple-900"><span class="expand-icon ${openS?'open':''}">▶</span>→ ${src} <span class="text-xs text-gray-500">(${S.group||'—'})</span></td>${cell(S)}`;
-tr2.onclick=(e)=>{e.stopPropagation();adOpen[keyS]=!adOpen[keyS];renderAdChannels(lastSourceDeals);};
+tr2.innerHTML=`<td class="px-3 py-2 pl-8 font-semibold text-purple-900"><span class="expand-icon ${openM?'open':''}">▶</span>→ ${med} <span class="text-xs text-gray-500">(${M.group||'—'})</span></td>${cell(M)}`;
+tr2.onclick=(e)=>{e.stopPropagation();adOpen[keyM]=!adOpen[keyM];renderAdChannels(lastSourceDeals);};
 tbody.appendChild(tr2);
-if(!openS)return;
-Object.keys(S.byCamp).sort((a,b)=>S.byCamp[b].deals-S.byCamp[a].deals).forEach(camp=>{
-const C=S.byCamp[camp];
-const keyC=keyS+'|'+camp;
+if(!openM)return;
+Object.keys(M.byCamp).sort((a,b)=>M.byCamp[b].deals-M.byCamp[a].deals).forEach(camp=>{
+const C=M.byCamp[camp];
+const keyC=keyM+'|'+camp;
 const openC=adOpen[keyC];
 const tr3=document.createElement('tr');tr3.className='clickable lvl3 border-b';
 tr3.innerHTML=`<td class="px-3 py-2 pl-16 font-medium text-gray-800"><span class="expand-icon ${openC?'open':''}">▶</span>↳ ${camp}</td>${cell(C)}`;
@@ -1528,12 +1501,15 @@ const tr4=document.createElement('tr');tr4.className='clickable lvl4 border-b';
 tr4.innerHTML=`<td class="px-3 py-2 pl-24 font-medium text-gray-700"><span class="expand-icon ${openX?'open':''}">▶</span>↳↳ ${cont} <span class="text-xs text-gray-400">(${X.deals} сделок)</span></td>${cell(X)}`;
 tr4.onclick=(e)=>{e.stopPropagation();adOpen[keyX]=!adOpen[keyX];renderAdChannels(lastSourceDeals);};
 tbody.appendChild(tr4);
-if(openX && X.list && X.list.length){renderDealRows(X.list, tbody, 6);}
+if(openX && X.list && X.list.length){
+renderDealRows(X.list, tbody, 6);
+}
 });
 });
 });
 });
 }
+
 function renderSourceGroupsTable(deals){
 const byGroup={};
 deals.forEach(d=>{
@@ -1570,11 +1546,14 @@ tr2.className='clickable sub-row border-b hover:bg-gray-100';
 tr2.innerHTML=`<td class="px-3 py-1.5 pl-8 text-sm text-gray-600"><span class="expand-icon ${isSrcOpen?'open':''}">▶</span>↳ ${src} <span class="text-xs text-gray-400">(${ss.leads} сделок)</span></td><td class="px-3 py-1.5 text-right text-sm">${ss.leads}</td><td class="px-3 py-1.5 text-right text-sm">${fmtMoney(ss.budget)}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${ss.won}</td><td class="px-3 py-1.5 text-right text-sm text-green-700">${fmtMoney(ss.wonBudget)}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${ss.lost}</td><td class="px-3 py-1.5 text-right text-sm text-red-700">${fmtMoney(ss.lostBudget)}</td><td class="px-3 py-1.5 text-right text-sm font-semibold text-indigo-700">${sconv}%</td>`;
 tr2.onclick=(e)=>{e.stopPropagation();srcSourceOpen[keyOpen]=!srcSourceOpen[keyOpen];renderSourceGroupsTable(lastSourceDeals);};
 tbody.appendChild(tr2);
-if(isSrcOpen && ss.list && ss.list.length){renderDealRows(ss.list, tbody, 8);}
-});
+if(isSrcOpen && ss.list && ss.list.length){
+renderDealRows(ss.list, tbody, 8);
 }
 });
 }
+});
+}
+
 function renderSourcesLineChart(deals){
 if(!deals)deals=lastSourceDeals;
 const byMonth={};
@@ -1596,6 +1575,7 @@ if(sourcesLineChart)sourcesLineChart.destroy();
 const ctx=document.getElementById('sourcesLineChart').getContext('2d');
 sourcesLineChart=new Chart(ctx,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{type:'linear',display:true,position:'left',title:{display:true,text:'Количество'}},y1:{type:'linear',display:true,position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'Сумма (руб.)'}}}}});
 }
+
 const SRC_COL_DEFS={group:{label:'Группа',align:'text-left'},source:{label:'Источник',align:'text-left'},deals:{label:'Сделок',align:'text-right'},won:{label:'Успешных',align:'text-right'},budgetWon:{label:'Бюджет успеха',align:'text-right'},avgCheck:{label:'Ср. чек успеха',align:'text-right'},conv:{label:'Конверсия',align:'text-right'}};
 function renderSourcesDetail(deals){
 const l1key=srcColOrder.find(k=>k==='group'||k==='source');
@@ -1663,6 +1643,7 @@ tbody.appendChild(trD);
 });
 });
 }
+
 function renderRegions(){
 const year=document.getElementById('reg-year').value;
 const month=document.getElementById('reg-month').value;
@@ -1697,6 +1678,7 @@ tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-900">${city}</td><td cl
 tbody.appendChild(tr);
 });
 }
+
 function renderProducts(){
 const year=document.getElementById('prod-year').value;
 const month=document.getElementById('prod-month').value;
@@ -1729,6 +1711,7 @@ tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-900">${prod}</td><td cl
 tbody.appendChild(tr);
 });
 }
+
 function getDealsForPeriod(year,month,seg){return RAW_DEALS.filter(d=>{if(d.segment!==seg)return false;if(year&&d.year!==parseInt(year))return false;if(month&&d.month!==parseInt(month))return false;return true;});}
 function getCorridor(amount){if(amount<100000)return 'до 100 тыс';if(amount<500000)return '100 – 500 тыс';if(amount<1000000)return '500 тыс – 1 млн';return 'более 1 млн';}
 function buildAbcMap(deals){
