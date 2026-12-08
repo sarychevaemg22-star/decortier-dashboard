@@ -789,7 +789,7 @@ function renderSegTable(clients) {
     tr.innerHTML = `<td class="px-3 py-3"><span class="expand-icon ${isExp?'open':''}">▶</span></td><td class="px-3 py-3 font-medium text-gray-900">${c.company}</td><td class="px-3 py-3 text-gray-600 text-xs">${c.positions[0] || '—'}</td><td class="px-3 py-3"><span class="${roleClass}">${role}</span></td><td class="px-3 py-3 text-right">${c.deals.length}</td><td class="px-3 py-3 text-right text-green-700 font-semibold">${c.successDeals}</td><td class="px-3 py-3 text-right font-medium">${fmtMoneyShort(c.avgCheck)}</td><td class="px-3 py-3 text-right font-bold text-indigo-700">${fmtMoneyShort(c.ltv)}</td><td class="px-3 py-3 text-right text-gray-600">${c.maxArea ? c.maxArea + ' м²' : '—'}</td><td class="px-3 py-3">${brandsHtml}</td><td class="px-3 py-3">${jkHtml}</td>`;
     tr.onclick = () => { segCompanyOpen[idx] = !segCompanyOpen[idx]; renderSegTable(clients); };
     tbody.appendChild(tr);
-    if (isExp) renderDealRows(c.deals, tbody, 11);
+    if (isExp) renderDealRows(c.deals, tbody, 11, true);
   });
 }
 function renderSegStats(clients) {
@@ -1119,13 +1119,25 @@ const totalConversion=total>0?((count/total)*100).toFixed(1):'0.0';
 container.innerHTML+=`<div class="flex flex-col md:flex-row md:items-center"><div class="w-full md:w-48 text-sm font-semibold text-gray-700 mb-1 md:mb-0">${names[i]}</div><div class="flex-1 mx-0 md:mx-4"><div class="bg-gray-100 rounded-full h-8 relative overflow-hidden"><div class="bg-indigo-600 h-8 rounded-full funnel-bar flex items-center justify-end pr-3 text-white text-sm font-bold shadow-sm" style="width:${Math.max(widthPercent,2)}%">${count}</div></div></div><div class="w-full md:w-64 text-xs text-gray-600 text-left md:text-right mt-1 md:mt-0 leading-tight"><div>${i===0?'Всего лидов':'Конверсия с пред. этапа'}: ${i===0?count:conversion+'%'}</div><div class="text-indigo-600 font-bold">Общая конверсия от лидов: ${totalConversion}%</div></div></div>`;
 });
 }
-function renderDealRows(dealsList,tbody,colspan){
+function renderDealRows(dealsList,tbody,colspan,showExtra){
 dealsList.forEach(d=>{
 const tr=document.createElement('tr');tr.className='deal-row';
 const dateStr=d.created?new Date(d.created).toLocaleDateString('ru-RU'):'-';
 const reason=reasonOf(d);
 const tag=isWon(d)?'<span class="chip ok">успех</span>':isLost(d)?`<span class="chip err">отказ: ${reason||'без причины'}</span>`:'';
-tr.innerHTML=`<td colspan="${colspan}" class="pl-12"><div class="flex flex-wrap items-center gap-3 py-1 text-xs"><span class="font-mono font-bold text-indigo-700">#${d.id||'—'}</span><span class="text-gray-700">${d.dealName||'без названия'}</span><span class="text-gray-500">${fmtMoney(d.amount)}</span><span class="text-gray-500">[${baseStage(d)}]</span><span class="text-gray-400">${dateStr}</span>${tag}</div></td>`;
+let extraHtml = '';
+if (showExtra) {
+  const fullText = (d.dealName || '') + ' ' + (d.product || '') + ' ' + (d.client || '');
+  const area = extractArea(fullText);
+  const jkList = extractJK(fullText);
+  const brandList = extractBrands(fullText);
+  const address = d.region || '';
+  const areaStr = area ? `<span class="text-xs text-gray-600">📐 ${area} м²</span>` : '<span class="text-xs text-gray-400">📐 —</span>';
+  const jkStr = jkList.length ? jkList.map(j => `<span class="chip-jk">${j}</span>`).join(' ') : (address ? `<span class="text-xs text-gray-500">📍 ${address}</span>` : '<span class="text-xs text-gray-400">—</span>');
+  const brandStr = brandList.length ? brandList.map(b => `<span class="chip-brand">${b}</span>`).join(' ') : '<span class="text-xs text-gray-400">—</span>';
+  extraHtml = `<div class="flex gap-4 mt-1 pl-6 text-xs"><div class="flex items-center gap-1">${areaStr}</div><div class="flex items-center gap-1 flex-wrap">${jkStr}</div><div class="flex items-center gap-1 flex-wrap">${brandStr}</div></div>`;
+}
+tr.innerHTML=`<td colspan="${colspan}" class="pl-12"><div class="flex flex-wrap items-center gap-3 py-1 text-xs"><span class="font-mono font-bold text-indigo-700">#${d.id||'—'}</span><span class="text-gray-700">${d.dealName||'без названия'}</span><span class="text-gray-500">${fmtMoney(d.amount)}</span><span class="text-gray-500">[${baseStage(d)}]</span><span class="text-gray-400">${dateStr}</span>${tag}</div>${extraHtml}</td>`;
 tbody.appendChild(tr);
 });
 }
@@ -1283,6 +1295,7 @@ if(isExp)renderDealRows(c.dealsList,tbody,5);
 if(!clShowAll&&reasons.length>CL_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-red-600 hover:underline font-medium" onclick="clShowAll=true;renderClosed();">Показать все ${reasons.length} причин (скрыто ${reasons.length-CL_LIMIT})</button></td>`;tbody.appendChild(trBtn);}
 else if(clShowAll&&reasons.length>CL_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="5" class="text-center py-3"><button class="text-sm text-gray-500 hover:underline" onclick="clShowAll=false;renderClosed();">Свернуть до 20</button></td>`;tbody.appendChild(trBtn);}
 }
+// ===== ИСТОЧНИКИ =====
 function renderSources(){
 const year=document.getElementById('src-year').value;
 const month=document.getElementById('src-month').value;
@@ -1297,6 +1310,7 @@ renderSourceGroupsTable(deals);
 renderSourcesLineChart(deals);
 renderSourcesDetail(deals);
 }
+// ===== РЕКЛАМНЫЕ КАНАЛЫ (UTM) =====
 function renderAdChannels(deals){
 const adDeals=deals.filter(d=>(d.utmSource&&d.utmSource!=='none')||(d.utmCampaign)||(determineSourceGroup(d.source)==='Реклама')||(d.referrer));
 const tbody=document.getElementById('ad-channels-body');
@@ -1502,6 +1516,7 @@ tbody.appendChild(trD);
 });
 });
 }
+// ===== РЕГИОНЫ =====
 function renderRegions(){
 const year=document.getElementById('reg-year').value;
 const month=document.getElementById('reg-month').value;
@@ -1536,6 +1551,7 @@ tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-900">${city}</td><td cl
 tbody.appendChild(tr);
 });
 }
+// ===== ТОВАРЫ =====
 function renderProducts(){
 const year=document.getElementById('prod-year').value;
 const month=document.getElementById('prod-month').value;
@@ -1568,6 +1584,7 @@ tr.innerHTML=`<td class="px-3 py-2 font-medium text-gray-900">${prod}</td><td cl
 tbody.appendChild(tr);
 });
 }
+// ===== СРАВНЕНИЕ =====
 function getDealsForPeriod(year,month,seg){return RAW_DEALS.filter(d=>{if(d.segment!==seg)return false;if(year&&d.year!==parseInt(year))return false;if(month&&d.month!==parseInt(month))return false;return true;});}
 function getCorridor(amount){if(amount<100000)return 'до 100 тыс';if(amount<500000)return '100 – 500 тыс';if(amount<1000000)return '500 тыс – 1 млн';return 'более 1 млн';}
 function buildAbcMap(deals){
