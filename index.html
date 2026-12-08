@@ -1948,16 +1948,18 @@ summaryBody.appendChild(div);
 compareData={abc:rows,bc:Object.keys(bc1).map(name=>({name,...bc1[name],...bc2[name]})),funnel:funnelRows};
 }
 function exportToExcel(){
-const y1=document.getElementById('cmp-year1').value;
-const y2=document.getElementById('cmp-year2').value;
-if(!y1||!y2){alert('Выберите оба года для сравнения');return;}
-let csv='Статус;Коридор;Клиент;Группа П1;Группа П2;Выручка П1;Выручка П2;Δ Выручка;LTV;Сделок;Ср. чек\r\n';
-compareData.abc.forEach(r=>{csv+=`${r.status};${r.corridor};${r.client};${r.abc1};${r.abc2};${r.rev1};${r.rev2};${r.revDiff};${r.ltv};${r.deals};${r.avgCheck}\r\n`;});
-const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
-const link=document.createElement('a');
-link.href=URL.createObjectURL(blob);
-link.download=`Сравнение_${compareSegment.toUpperCase()}_${y1}_${y2}.csv`;
-link.click();
+  const y1=document.getElementById('cmp-year1').value;
+  const y2=document.getElementById('cmp-year2').value;
+  if(!y1||!y2){alert('Выберите оба года для сравнения');return;}
+  let csv='Статус;Коридор;Клиент;Группа П1;Группа П2;Выручка П1;Выручка П2;Δ Выручка;LTV;Сделок;Ср. чек\n';
+  compareData.abc.forEach(r=>{
+    csv+=`${r.status};${r.corridor};${r.client};${r.abc1};${r.abc2};${r.rev1};${r.rev2};${r.revDiff};${r.ltv};${r.deals};${r.avgCheck}\n`;
+  });
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=`Сравнение_${compareSegment.toUpperCase()}_${y1}_${y2}.csv`;
+  link.click();
 }
 function sortTable(key){if(currentSortKey===key)sortDirection*=-1;else{currentSortKey=key;sortDirection=-1;}renderAll();}
 function switchTab(tab){
