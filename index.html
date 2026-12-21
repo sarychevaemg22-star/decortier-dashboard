@@ -1096,7 +1096,6 @@ let msYear,msMonth,msType,msStage,msAbc,msSource,msSourceGroup,msUtmGroup;
 function initMultiselects(){
 msYear=createMultiselect('ms-year',FILTERS.years||[],v=>String(v),applyFilters);
 msMonth=createMultiselect('ms-month',FILTERS.months||[],v=>MONTH_NAMES[v-1]+' ('+v+')',applyFilters);
-// Тип компании (из листа "Компании из ЦРМ")
 msType=createMultiselect('ms-type',FILTERS.companyTypes||['Не указан'],v=>String(v),applyFilters);
 msStage=createMultiselect('ms-stage',FILTERS.stages||[],v=>String(v),applyFilters);
 msAbc=createMultiselect('ms-abc',['A','B','C'],v=>v==='A'?'A (80% выручки)':v==='B'?'B (15% выручки)':'C (5% выручки)',applyFilters);
@@ -1167,17 +1166,20 @@ return true;
 });
 const clientMap={};
 filteredDeals.forEach(d=>{
-if(!clientMap[d.client])clientMap[d.client]={client:d.client,deals:0,closedDeals:0,revenue:0,closedDates:[],dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[],roleCount:{},companyTypeCount:{}};
-clientMap[d.client].deals+=1;
-clientMap[d.client].dealsList.push(d);
+  const clientKey = (d.segment === 'b2c' && (d.phone || d.email))
+    ? (d.client || '') + '|||' + (d.phone || '') + '|||' + (d.email || '')
+    : (d.client || '');
+if(!clientMap[clientKey])clientMap[clientKey]={client:d.client,deals:0,closedDeals:0,revenue:0,closedDates:[],dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[],roleCount:{},companyTypeCount:{}};
+clientMap[clientKey].deals+=1;
+clientMap[clientKey].dealsList.push(d);
 const role=extractClientRole((d.dealName||'')+' '+(d.client||'')+' '+(d.type||''));
-clientMap[d.client].roleCount[role]=(clientMap[d.client].roleCount[role]||0)+1;
+clientMap[clientKey].roleCount[role]=(clientMap[clientKey].roleCount[role]||0)+1;
 const ctype=d.companyType||'Не указан';
-clientMap[d.client].companyTypeCount[ctype]=(clientMap[d.client].companyTypeCount[ctype]||0)+1;
-if(isWon(d))clientMap[d.client].revenue+=d.amount;
-if(isWon(d)&&d.closed){clientMap[d.client].closedDates.push(d.closed);if(d.created){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[d.client].cycleTimes.push(cy);}}
-if(isWon(d)){clientMap[d.client].closedDeals+=1;}
-if(d.created&&d.changed&&baseStage(d)!=='Новый'&&baseStage(d)!=='Неразобранное'){const h=(d.changed-d.created)/3600000;if(h>=0&&h<720)clientMap[d.client].responseTimes.push(h);}
+clientMap[clientKey].companyTypeCount[ctype]=(clientMap[clientKey].companyTypeCount[ctype]||0)+1;
+if(isWon(d))clientMap[clientKey].revenue+=d.amount;
+if(isWon(d)&&d.closed){clientMap[clientKey].closedDates.push(d.closed);if(d.created){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[clientKey].cycleTimes.push(cy);}}
+if(isWon(d)){clientMap[clientKey].closedDeals+=1;}
+if(d.created&&d.changed&&baseStage(d)!=='Новый'&&baseStage(d)!=='Неразобранное'){const h=(d.changed-d.created)/3600000;if(h>=0&&h<720)clientMap[clientKey].responseTimes.push(h);}
 });
 Object.values(clientMap).forEach(c=>{const dates=c.closedDates.sort((a,b)=>a-b);for(let i=1;i<dates.length;i++){const g=(dates[i]-dates[i-1])/86400000;if(g>=0)c.dealGaps.push(g);}});
 const clientsArr=Object.values(clientMap).sort((a,b)=>b.revenue-a.revenue);
@@ -1349,7 +1351,13 @@ tbody.appendChild(tr);
 function renderInWork(){
 const inWorkDeals=filteredDeals.filter(d=>!isWon(d)&&!isLost(d));
 const clientMap={};
-inWorkDeals.forEach(d=>{if(!clientMap[d.client])clientMap[d.client]={client:d.client,count:0,budget:0,dealsList:[]};clientMap[d.client].count+=1;clientMap[d.client].budget+=d.amount;clientMap[d.client].dealsList.push(d);});
+inWorkDeals.forEach(d=>{
+  const iwKey = (d.segment === 'b2c' && (d.phone || d.email))
+    ? (d.client || '') + '|||' + (d.phone || '') + '|||' + (d.email || '')
+    : (d.client || '');
+if(!clientMap[iwKey])clientMap[iwKey]={client:d.client,count:0,budget:0,dealsList:[]};
+clientMap[iwKey].count+=1;clientMap[iwKey].budget+=d.amount;clientMap[iwKey].dealsList.push(d);
+});
 const rows=Object.values(clientMap);
 const totalDeals=rows.reduce((s,r)=>s+r.count,0);
 const totalBudget=rows.reduce((s,r)=>s+r.budget,0);
@@ -1373,17 +1381,25 @@ else if(iwShowAll&&sorted.length>IW_LIMIT){const trBtn=document.createElement('t
 function renderBudgetCorridors(){
 const corridors=[{name:'до 100 тыс',min:0,max:100000},{name:'100 – 500 тыс',min:100000,max:500000},{name:'500 тыс – 1 млн',min:500000,max:1000000},{name:'более 1 млн',min:1000000,max:Infinity}];
 const clientTotalLTV={};
-filteredDeals.forEach(d=>{if(!clientTotalLTV[d.client])clientTotalLTV[d.client]=0;if(isWon(d))clientTotalLTV[d.client]+=d.amount;});
+filteredDeals.forEach(d=>{
+  const bcKey = (d.segment === 'b2c' && (d.phone || d.email))
+    ? (d.client || '') + '|||' + (d.phone || '') + '|||' + (d.email || '')
+    : (d.client || '');
+if(!clientTotalLTV[bcKey])clientTotalLTV[bcKey]=0;if(isWon(d))clientTotalLTV[bcKey]+=d.amount;
+});
 const tbody=document.getElementById('bc-table-body');tbody.innerHTML='';
 corridors.forEach(corridor=>{
 const dealsInCorridor=filteredDeals.filter(d=>d.amount>=corridor.min&&d.amount<corridor.max);
 const clientMap={};
 dealsInCorridor.forEach(d=>{
-if(!clientMap[d.client])clientMap[d.client]={client:d.client,deals:0,budget:0,success:0,successRevenue:0,dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[],closedDates:[]};
-clientMap[d.client].deals+=1;clientMap[d.client].budget+=d.amount;clientMap[d.client].dealsList.push(d);
-if(isWon(d)){clientMap[d.client].success+=1;clientMap[d.client].successRevenue+=d.amount;if(d.created&&d.closed){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[d.client].cycleTimes.push(cy);}}
-if(d.created&&d.changed&&baseStage(d)!=='Новый'&&baseStage(d)!=='Неразобранное'){const h=(d.changed-d.created)/3600000;if(h>=0&&h<720)clientMap[d.client].responseTimes.push(h);}
-if((isWon(d)||isLost(d))&&d.closed)clientMap[d.client].closedDates.push(d.closed);
+  const bcKey = (d.segment === 'b2c' && (d.phone || d.email))
+    ? (d.client || '') + '|||' + (d.phone || '') + '|||' + (d.email || '')
+    : (d.client || '');
+if(!clientMap[bcKey])clientMap[bcKey]={client:d.client,deals:0,budget:0,success:0,successRevenue:0,dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[],closedDates:[]};
+clientMap[bcKey].deals+=1;clientMap[bcKey].budget+=d.amount;clientMap[bcKey].dealsList.push(d);
+if(isWon(d)){clientMap[bcKey].success+=1;clientMap[bcKey].successRevenue+=d.amount;if(d.created&&d.closed){const cy=(d.closed-d.created)/86400000;if(cy>=0&&cy<1000)clientMap[bcKey].cycleTimes.push(cy);}}
+if(d.created&&d.changed&&baseStage(d)!=='Новый'&&baseStage(d)!=='Неразобранное'){const h=(d.changed-d.created)/3600000;if(h>=0&&h<720)clientMap[bcKey].responseTimes.push(h);}
+if((isWon(d)||isLost(d))&&d.closed)clientMap[bcKey].closedDates.push(d.closed);
 });
 Object.values(clientMap).forEach(c=>{const dates=c.closedDates.sort((a,b)=>a-b);for(let i=1;i<dates.length;i++){const g=(dates[i]-dates[i-1])/86400000;if(g>=0)c.dealGaps.push(g);}});
 const clients=Object.values(clientMap).map(c=>({...c,avgCheck:c.success>0?(c.successRevenue/c.success):0,avgResp:c.responseTimes.length?(c.responseTimes.reduce((a,b)=>a+b,0)/c.responseTimes.length).toFixed(1):'N/A',avgCyc:c.cycleTimes.length?(c.cycleTimes.reduce((a,b)=>a+b,0)/c.cycleTimes.length).toFixed(1):'N/A',avgGap:c.dealGaps.length?(c.dealGaps.reduce((a,b)=>a+b,0)/c.dealGaps.length).toFixed(1):'N/A'}));
@@ -1429,8 +1445,11 @@ closedDeals.forEach(d=>{
 const r=reasonOf(d)||'Не указана';
 if(!reasonMap[r])reasonMap[r]={reason:r,deals:0,budget:0,clients:{}};
 reasonMap[r].deals+=1;reasonMap[r].budget+=d.amount;
-if(!reasonMap[r].clients[d.client])reasonMap[r].clients[d.client]={client:d.client,count:0,budget:0,dealsList:[]};
-reasonMap[r].clients[d.client].count+=1;reasonMap[r].clients[d.client].budget+=d.amount;reasonMap[r].clients[d.client].dealsList.push(d);
+  const clKey = (d.segment === 'b2c' && (d.phone || d.email))
+    ? (d.client || '') + '|||' + (d.phone || '') + '|||' + (d.email || '')
+    : (d.client || '');
+if(!reasonMap[r].clients[clKey])reasonMap[r].clients[clKey]={client:d.client,count:0,budget:0,dealsList:[]};
+reasonMap[r].clients[clKey].count+=1;reasonMap[r].clients[clKey].budget+=d.amount;reasonMap[r].clients[clKey].dealsList.push(d);
 });
 let reasons=Object.values(reasonMap).map(r=>({...r,clientCount:Object.keys(r.clients).length,clients:Object.values(r.clients),share:(r.deals/total*100).toFixed(1)}));
 reasons.sort((a,b)=>b.deals-a.deals);
@@ -1767,9 +1786,12 @@ function getCorridor(amount){if(amount<100000)return 'до 100 тыс';if(amount
 function buildAbcMap(deals){
 const clientMap={};
 deals.forEach(d=>{
-if(!clientMap[d.client])clientMap[d.client]={client:d.client,deals:0,closedDeals:0,revenue:0,dealsList:[]};
-clientMap[d.client].deals+=1;clientMap[d.client].dealsList.push(d);
-if(isWon(d)){clientMap[d.client].closedDeals+=1;clientMap[d.client].revenue+=d.amount;}
+  const abcKey = (d.segment === 'b2c' && (d.phone || d.email))
+    ? (d.client || '') + '|||' + (d.phone || '') + '|||' + (d.email || '')
+    : (d.client || '');
+if(!clientMap[abcKey])clientMap[abcKey]={client:d.client,deals:0,closedDeals:0,revenue:0,dealsList:[]};
+clientMap[abcKey].deals+=1;clientMap[abcKey].dealsList.push(d);
+if(isWon(d)){clientMap[abcKey].closedDeals+=1;clientMap[abcKey].revenue+=d.amount;}
 });
 const clientsArr=Object.values(clientMap).sort((a,b)=>b.revenue-a.revenue);
 const totalRevenue=clientsArr.reduce((s,c)=>s+c.revenue,0);
