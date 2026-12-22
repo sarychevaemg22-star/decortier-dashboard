@@ -71,6 +71,8 @@
 .stat-row .label { color: #4b5563; }
 .stat-row .value { font-weight: 600; color: #1f2937; }
 .alias-note { font-size: 10px; color: #9ca3af; font-style: italic; margin-left: 4px; }
+.seg-sortable { cursor: pointer; user-select: none; }
+.seg-sortable:hover { background: #f3f4f6; }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased">
@@ -545,7 +547,7 @@
 <div class="p-5 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
 <div>
 <h3 class="font-bold text-gray-900">📋 Таблица: Сегмент <span id="seg-table-label">А</span> — Детализация по компаниям</h3>
-<p class="text-xs text-gray-500 mt-1">Клик по компании → раскрываются сделки с ID. Объединены дубликаты написаний.</p>
+<p class="text-xs text-gray-500 mt-1">Клик по компании → раскрываются сделки с ID. Клик по заголовку столбца → сортировка.</p>
 </div>
 <button onclick="exportSegToExcel()" class="export-btn">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -557,14 +559,14 @@
 <thead class="bg-gray-50 border-b border-gray-200">
 <tr>
 <th style="width:30px" class="px-3 py-3"></th>
-<th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase">Компания</th>
-<th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase">Должность</th>
-<th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase">Тип компании</th>
-<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase">Кол-во лидов</th>
-<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase">Успешных</th>
-<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase">Средний чек</th>
-<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase">LTV</th>
-<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase">Площадь</th>
+<th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('company')">Компания <span id="seg-sort-company">↕</span></th>
+<th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('position')">Должность <span id="seg-sort-position">↕</span></th>
+<th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('companyType')">Тип компании <span id="seg-sort-companyType">↕</span></th>
+<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('deals')">Кол-во лидов <span id="seg-sort-deals">↕</span></th>
+<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('successDeals')">Успешных <span id="seg-sort-successDeals">↕</span></th>
+<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('avgCheck')">Средний чек <span id="seg-sort-avgCheck">↕</span></th>
+<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('ltv')">LTV <span id="seg-sort-ltv">↕</span></th>
+<th class="px-3 py-3 text-right font-semibold text-gray-600 text-xs uppercase seg-sortable" onclick="sortSegTable('maxArea')">Площадь <span id="seg-sort-maxArea">↕</span></th>
 <th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase">Бренды</th>
 <th class="px-3 py-3 text-left font-semibold text-gray-600 text-xs uppercase">ЖК</th>
 </tr>
@@ -573,10 +575,14 @@
 </table>
 </div>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">📊 Распределение по должностям</h4>
 <div id="seg-stats-positions"></div>
+</div>
+<div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+<h4 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">🏢 Распределение по типу компании</h4>
+<div id="seg-stats-company-types"></div>
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">🏆 Топ-10 брендов в портфолио</h4>
@@ -608,8 +614,8 @@
 <p id="seg-sum-avgarea" class="text-2xl font-bold text-purple-700">0 м²</p>
 </div>
 <div class="bg-gray-50 p-3 rounded-lg text-center">
-<p class="text-xs text-gray-500">Топ бренды</p>
-<p id="seg-sum-topbrands" class="text-sm font-bold text-gray-700">—</p>
+<p class="text-xs text-gray-500">Топ типы компаний</p>
+<p id="seg-sum-toptypes" class="text-sm font-bold text-gray-700">—</p>
 </div>
 </div>
 </div>
@@ -649,6 +655,23 @@ let srcOpen={};
 let adOpen={};
 let regionMoscowChart=null, regionTopChart=null;
 let productsRevenueChart=null, productsCountChart=null;
+
+// ===== СОРТИРОВКА СЕГМЕНТАЦИИ =====
+let segSortKey = 'ltv';
+let segSortDir = -1;
+
+function sortSegTable(key) {
+  if (segSortKey === key) {
+    segSortDir *= -1;
+  } else {
+    segSortKey = key;
+    segSortDir = (key === 'company' || key === 'position' || key === 'companyType') ? 1 : -1;
+  }
+  document.querySelectorAll('.seg-sortable span').forEach(s => s.textContent = '↕');
+  const activeHeader = document.getElementById('seg-sort-' + key);
+  if (activeHeader) activeHeader.textContent = segSortDir === 1 ? '↑' : '↓';
+  renderSegTable(segClientsCache.filter(c => c.segment === currentSegTab));
+}
 
 // ===== ГРУППА РЕКЛАМНОГО КАНАЛА =====
 function getChannelGroup(utmMedium, utmSource) {
@@ -805,13 +828,16 @@ function buildClientsForSeg(deals) {
     const canonicalName = getCanonicalName(d.client);
     const key = canonicalName.trim().toLowerCase();
     if (!clients[key]) {
-      clients[key] = { company: canonicalName, aliases: new Set(), positions: new Set(), clientTypes: new Set(), brands: new Set(), jk: new Set(), areas: [], text: '', deals: [], roles: new Set() };
+      clients[key] = { company: canonicalName, aliases: new Set(), positions: new Set(), clientTypes: new Set(), companyTypes: new Set(), brands: new Set(), jk: new Set(), areas: [], text: '', deals: [], roles: new Set() };
     }
     const c = clients[key];
     c.aliases.add(d.client);
-    if (d.dealName) c.positions.add(d.dealName);
+    // ДОЛЖНОСТИ: из полей position и position2 (колонки O и AU)
+    if (d.position) c.positions.add(d.position);
+    if (d.position2) c.positions.add(d.position2);
     if (d.type) c.clientTypes.add(d.type);
-    if (d.companyType) c.clientTypes.add(d.companyType);
+    // ТИП КОМПАНИИ: из листа ЦРМ (колонка AM)
+    if (d.companyType && d.companyType !== 'Не указан') c.companyTypes.add(d.companyType);
     const fullText = (d.dealName || '') + ' ' + (d.client || '') + ' ' + (d.product || '');
     c.text += ' ' + fullText;
     const area = extractArea(fullText);
@@ -824,7 +850,7 @@ function buildClientsForSeg(deals) {
   return Object.values(clients).map(c => {
     const wonDeals = c.deals.filter(isWon);
     const ltv = wonDeals.reduce((s, d) => s + (d.amount || 0), 0);
-    return { ...c, positions: [...c.positions], clientTypes: [...c.clientTypes], brands: [...c.brands], jk: [...c.jk], roles: [...c.roles], aliases: [...c.aliases], ltv: ltv, successDeals: wonDeals.length, avgCheck: wonDeals.length ? Math.round(ltv / wonDeals.length) : 0, maxArea: c.areas.length ? Math.max(...c.areas) : null, segment: null };
+    return { ...c, positions: [...c.positions], clientTypes: [...c.clientTypes], companyTypes: [...c.companyTypes], brands: [...c.brands], jk: [...c.jk], roles: [...c.roles], aliases: [...c.aliases], ltv: ltv, successDeals: wonDeals.length, avgCheck: wonDeals.length ? Math.round(ltv / wonDeals.length) : 0, maxArea: c.areas.length ? Math.max(...c.areas) : null, segment: null };
   });
 }
 
@@ -893,32 +919,83 @@ function renderSegTable(clients) {
   const tbody = document.getElementById('seg-companies-body');
   tbody.innerHTML = '';
   if (!clients.length) { tbody.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-gray-400">Нет компаний в этом сегменте</td></tr>'; return; }
-  clients.forEach((c, idx) => {
-    const isExp = segCompanyOpen[idx];
+  
+  // СОРТИРОВКА
+  const sorted = [...clients].sort((a, b) => {
+    let va, vb;
+    if (segSortKey === 'company') { va = a.company.toLowerCase(); vb = b.company.toLowerCase(); }
+    else if (segSortKey === 'position') { va = (a.positions[0] || '').toLowerCase(); vb = (b.positions[0] || '').toLowerCase(); }
+    else if (segSortKey === 'companyType') { va = (a.companyTypes[0] || '').toLowerCase(); vb = (b.companyTypes[0] || '').toLowerCase(); }
+    else if (segSortKey === 'deals') { va = a.deals.length; vb = b.deals.length; }
+    else if (segSortKey === 'successDeals') { va = a.successDeals; vb = b.successDeals; }
+    else if (segSortKey === 'avgCheck') { va = a.avgCheck; vb = b.avgCheck; }
+    else if (segSortKey === 'ltv') { va = a.ltv; vb = b.ltv; }
+    else if (segSortKey === 'maxArea') { va = a.maxArea || 0; vb = b.maxArea || 0; }
+    else { va = a.ltv; vb = b.ltv; }
+    if (typeof va === 'string') {
+      if (va < vb) return -1 * segSortDir;
+      if (va > vb) return 1 * segSortDir;
+      return 0;
+    }
+    return (va - vb) * segSortDir;
+  });
+  
+  // Обновляем стрелки в заголовках
+  document.querySelectorAll('.seg-sortable span').forEach(s => s.textContent = '↕');
+  const activeHeader = document.getElementById('seg-sort-' + segSortKey);
+  if (activeHeader) activeHeader.textContent = segSortDir === 1 ? '↑' : '↓';
+  
+  sorted.forEach((c, idx) => {
+    const isExp = segCompanyOpen[c.company];
     const tr = document.createElement('tr');
     tr.className = 'clickable border-b hover:bg-gray-50';
-    const role = c.clientTypes[0] || 'Не указан';
-    const roleClass = role === 'Дизайнер' ? 'chip' : role === 'Архитектор' ? 'chip warn' : role === 'Поставщик' ? 'chip ok' : role === 'Частный клиент' ? 'chip err' : 'chip';
+    // Тип компании из листа ЦРМ
+    const companyType = c.companyTypes[0] || 'Не указан';
+    const typeClass = companyType.includes('Частн') ? 'chip err' : 
+                      (companyType.includes('Дизайн') || companyType.includes('Архитект')) ? 'chip' : 
+                      companyType.includes('Комплект') || companyType.includes('Поставщик') ? 'chip ok' : 'chip warn';
     const brandsHtml = c.brands.slice(0, 5).map(b => `<span class="chip-brand">${b}</span>`).join('') || '<span class="text-gray-400">—</span>';
     const jkHtml = c.jk.slice(0, 3).map(jk => `<span class="chip-jk">${jk}</span>`).join('') || '<span class="text-gray-400">—</span>';
     const aliasNote = c.aliases.length > 1 ? `<div class="alias-note">+${c.aliases.length - 1} вариант(ов) написания</div>` : '';
-    tr.innerHTML = `<td class="px-3 py-3"><span class="expand-icon ${isExp?'open':''}">▶</span></td><td class="px-3 py-3 font-medium text-gray-900">${c.company}${aliasNote}</td><td class="px-3 py-3 text-gray-600 text-xs">${c.positions[0] || '—'}</td><td class="px-3 py-3"><span class="${roleClass}">${role}</span></td><td class="px-3 py-3 text-right">${c.deals.length}</td><td class="px-3 py-3 text-right text-green-700 font-semibold">${c.successDeals}</td><td class="px-3 py-3 text-right font-medium">${fmtMoneyShort(c.avgCheck)}</td><td class="px-3 py-3 text-right font-bold text-indigo-700">${fmtMoneyShort(c.ltv)}</td><td class="px-3 py-3 text-right text-gray-600">${c.maxArea ? c.maxArea + ' м²' : '—'}</td><td class="px-3 py-3">${brandsHtml}</td><td class="px-3 py-3">${jkHtml}</td>`;
-    tr.onclick = () => { segCompanyOpen[idx] = !segCompanyOpen[idx]; renderSegTable(clients); };
+    // ДОЛЖНОСТЬ: из positions (должности), а не из названий сделок
+    const positionText = c.positions.length ? c.positions.join(', ') : '—';
+    tr.innerHTML = `<td class="px-3 py-3"><span class="expand-icon ${isExp?'open':''}">▶</span></td><td class="px-3 py-3 font-medium text-gray-900">${c.company}${aliasNote}</td><td class="px-3 py-3 text-gray-600 text-xs">${positionText}</td><td class="px-3 py-3"><span class="${typeClass}">${companyType}</span></td><td class="px-3 py-3 text-right">${c.deals.length}</td><td class="px-3 py-3 text-right text-green-700 font-semibold">${c.successDeals}</td><td class="px-3 py-3 text-right font-medium">${fmtMoneyShort(c.avgCheck)}</td><td class="px-3 py-3 text-right font-bold text-indigo-700">${fmtMoneyShort(c.ltv)}</td><td class="px-3 py-3 text-right text-gray-600">${c.maxArea ? c.maxArea + ' м²' : '—'}</td><td class="px-3 py-3">${brandsHtml}</td><td class="px-3 py-3">${jkHtml}</td>`;
+    tr.onclick = (e) => { 
+      if (e.target.closest('a') || e.target.closest('button')) return; 
+      segCompanyOpen[c.company] = !segCompanyOpen[c.company]; 
+      renderSegTable(sorted); 
+    };
     tbody.appendChild(tr);
     if (isExp) renderDealRows(c.deals, tbody, 11, true);
   });
 }
 
 function renderSegStats(clients) {
+  // === Распределение по должностям (из полей position и position2) ===
   const posCount = {};
   clients.forEach(c => { c.positions.forEach(p => { const norm = normalizePosition(p); posCount[norm] = (posCount[norm] || 0) + 1; }); });
   const posEntries = Object.entries(posCount).sort((a,b) => b[1]-a[1]).slice(0, 10);
   const totalPos = posEntries.reduce((s,[,c]) => s+c, 0) || 1;
   document.getElementById('seg-stats-positions').innerHTML = posEntries.map(([name, count]) => `<div class="stat-row"><span class="label">${name}</span><span class="value">${count} (${((count/totalPos)*100).toFixed(0)}%)</span></div>`).join('') || '<div class="text-xs text-gray-400">Нет данных</div>';
+  
+  // === Распределение по типу компании (одна компания может иметь несколько типов) ===
+  const typeCount = {};
+  clients.forEach(c => {
+    c.companyTypes.forEach(t => {
+      typeCount[t] = (typeCount[t] || 0) + 1;
+    });
+  });
+  const typeEntries = Object.entries(typeCount).sort((a,b) => b[1]-a[1]);
+  const totalTypes = typeEntries.reduce((s,[,c]) => s+c, 0) || 1;
+  document.getElementById('seg-stats-company-types').innerHTML = typeEntries.map(([name, count]) => `<div class="stat-row"><span class="label">${name}</span><span class="value">${count} (${((count/totalTypes)*100).toFixed(0)}%)</span></div>`).join('') || '<div class="text-xs text-gray-400">Нет данных</div>';
+  
+  // === Бренды ===
   const brandCount = {};
   clients.forEach(c => c.brands.forEach(b => { brandCount[b] = (brandCount[b] || 0) + 1; }));
   const topBrands = Object.entries(brandCount).sort((a,b) => b[1]-a[1]).slice(0, 10);
   document.getElementById('seg-stats-brands').innerHTML = topBrands.map(([name, count]) => `<div class="stat-row"><span class="label">${name}</span><span class="value">${count} упоминаний</span></div>`).join('') || '<div class="text-xs text-gray-400">Нет данных</div>';
+  
+  // === ЖК ===
   const jkCount = {};
   clients.forEach(c => c.jk.forEach(jk => { jkCount[jk] = (jkCount[jk] || 0) + 1; }));
   const topJK = Object.entries(jkCount).sort((a,b) => b[1]-a[1]).slice(0, 10);
@@ -948,10 +1025,12 @@ function renderSegSummary(clients, info) {
   const withArea = clients.filter(c => c.maxArea);
   const avgArea = withArea.length ? Math.round(withArea.reduce((s,c) => s+c.maxArea, 0) / withArea.length) : 0;
   document.getElementById('seg-sum-avgarea').textContent = avgArea + ' м²';
-  const brandCount = {};
-  clients.forEach(c => c.brands.forEach(b => { brandCount[b] = (brandCount[b] || 0) + 1; }));
-  const top3 = Object.entries(brandCount).sort((a,b) => b[1]-a[1]).slice(0, 3).map(([n]) => n).join(', ');
-  document.getElementById('seg-sum-topbrands').textContent = top3 || '—';
+  
+  // Топ-3 типа компании (с учётом что у одной компании может быть несколько типов)
+  const typeCount = {};
+  clients.forEach(c => c.companyTypes.forEach(t => { typeCount[t] = (typeCount[t] || 0) + 1; }));
+  const top3Types = Object.entries(typeCount).sort((a,b) => b[1]-a[1]).slice(0, 3).map(([n]) => n).join(', ');
+  document.getElementById('seg-sum-toptypes').textContent = top3Types || '—';
 }
 
 function fmtMoneyShort(n) { if (!n && n !== 0) return '0'; if (n >= 1000000) return (n/1000000).toFixed(1) + ' млн ₽'; if (n >= 1000) return Math.round(n/1000) + ' тыс ₽'; return n + ' ₽'; }
@@ -959,11 +1038,13 @@ function fmtMoneyShort(n) { if (!n && n !== 0) return '0'; if (n >= 1000000) ret
 function exportSegToExcel() {
   const clients = segClientsCache.filter(c => c.segment === currentSegTab);
   if (!clients.length) { alert('Нет данных для экспорта'); return; }
-  let csv = 'Компания;Варианты написания;Должность;Тип компании;Кол-во лидов;Успешных;Средний чек;LTV;Площадь;Бренды;ЖК;Сделки\n';
+  let csv = 'Компания;Варианты написания;Должности;Тип компании;Кол-во лидов;Успешных;Средний чек;LTV;Площадь;Бренды;ЖК;Сделки\n';
   clients.forEach(c => {
     const dealsStr = c.deals.map(d => `#${d.id} ${d.dealName||''} ${d.amount||0}₽ [${baseStage(d)}]`).join(' | ');
     const aliasesStr = c.aliases.join(', ');
-    csv += [c.company, aliasesStr, c.positions[0] || '', c.clientTypes[0] || 'Не указан', c.deals.length, c.successDeals, c.avgCheck, c.ltv, c.maxArea || '', c.brands.join(', '), c.jk.join(', '), dealsStr].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n';
+    const positionsStr = c.positions.join('; ');
+    const companyTypesStr = c.companyTypes.join('; ');
+    csv += [c.company, aliasesStr, positionsStr, companyTypesStr || 'Не указан', c.deals.length, c.successDeals, c.avgCheck, c.ltv, c.maxArea || '', c.brands.join(', '), c.jk.join(', '), dealsStr].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n';
   });
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -1096,6 +1177,7 @@ let msYear,msMonth,msType,msStage,msAbc,msSource,msSourceGroup,msUtmGroup;
 function initMultiselects(){
 msYear=createMultiselect('ms-year',FILTERS.years||[],v=>String(v),applyFilters);
 msMonth=createMultiselect('ms-month',FILTERS.months||[],v=>MONTH_NAMES[v-1]+' ('+v+')',applyFilters);
+// Тип компании (из листа "Компании из ЦРМ")
 msType=createMultiselect('ms-type',FILTERS.companyTypes||['Не указан'],v=>String(v),applyFilters);
 msStage=createMultiselect('ms-stage',FILTERS.stages||[],v=>String(v),applyFilters);
 msAbc=createMultiselect('ms-abc',['A','B','C'],v=>v==='A'?'A (80% выручки)':v==='B'?'B (15% выручки)':'C (5% выручки)',applyFilters);
@@ -1166,6 +1248,7 @@ return true;
 });
 const clientMap={};
 filteredDeals.forEach(d=>{
+  // Составной ключ для B2C (разделение одноимённых клиентов по телефону/email)
   const clientKey = (d.segment === 'b2c' && (d.phone || d.email))
     ? (d.client || '') + '|||' + (d.phone || '') + '|||' + (d.email || '')
     : (d.client || '');
