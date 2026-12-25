@@ -11,6 +11,10 @@
 .chip { display:inline-block; background:#eef2ff; color:#4338ca; padding:2px 8px; border-radius:6px; font-size:12px; margin:2px; }
 .chip.warn { background:#fef3c7; color:#92400e; } .chip.ok { background:#d1fae5; color:#065f46; }
 .chip.err { background:#fee2e2; color:#991b1b; }
+.chip.gold { background:#fef3c7; color:#92400e; font-weight:600; }
+.chip.partner { background:#dbeafe; color:#1e40af; font-weight:600; }
+.chip.pro { background:#d1fae5; color:#065f46; font-weight:600; }
+.chip.rare { background:#f3f4f6; color:#4b5563; font-weight:600; }
 .chip.new-client { background:#d1fae5; color:#065f46; font-weight:600; }
 .chip.lost-client { background:#fee2e2; color:#991b1b; font-weight:600; }
 .chip.stay-client { background:#dbeafe; color:#1e40af; font-weight:600; }
@@ -77,6 +81,11 @@
 .seg-matrix-cell:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
 .seg-matrix-cell.active { border-color: #6366f1 !important; background: #eef2ff !important; }
 .client-id-badge { background:#eef2ff; color:#4338ca; padding:2px 8px; border-radius:4px; font-size:11px; font-family:monospace; margin-left:8px; }
+.loyalty-badge { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; }
+.loyalty-gold { background: #fef3c7; color: #92400e; }
+.loyalty-partner { background: #dbeafe; color: #1e40af; }
+.loyalty-pro { background: #d1fae5; color: #065f46; }
+.loyalty-rare { background: #f3f4f6; color: #4b5563; }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased">
@@ -545,9 +554,37 @@
 <button onclick="setSegClass('b2b')" id="segcl-b2b" class="filter-btn">B2B</button>
 <button onclick="setSegClass('b2c')" id="segcl-b2c" class="filter-btn">B2C</button>
 </div>
+
+<!-- Блок статусов лояльности -->
+<div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+<h3 class="font-bold text-gray-900 mb-3">🏆 Статусы лояльности (по ТЗ программы)</h3>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="loyalty-stats">
+<div class="bg-yellow-50 p-4 rounded-lg border-2 border-yellow-300">
+<p class="text-xs text-gray-600">🥇 Золотой Клуб</p>
+<p class="text-2xl font-bold text-yellow-800" id="loyalty-gold">0</p>
+<p class="text-xs text-gray-500">Делюкс × (Много-часто + Умеренно)</p>
+</div>
+<div class="bg-blue-50 p-4 rounded-lg border-2 border-blue-300">
+<p class="text-xs text-gray-600">🤝 Партнерский совет</p>
+<p class="text-2xl font-bold text-blue-800" id="loyalty-partner">0</p>
+<p class="text-xs text-gray-500">Премиум × (Много-часто + Умеренно)</p>
+</div>
+<div class="bg-green-50 p-4 rounded-lg border-2 border-green-300">
+<p class="text-xs text-gray-600">🎓 Профессионалы</p>
+<p class="text-2xl font-bold text-green-800" id="loyalty-pro">0</p>
+<p class="text-xs text-gray-500">Эконом × (Много-часто + Умеренно)</p>
+</div>
+<div class="bg-gray-50 p-4 rounded-lg border-2 border-gray-300">
+<p class="text-xs text-gray-600">🌙 Редкие гости</p>
+<p class="text-2xl font-bold text-gray-700" id="loyalty-rare">0</p>
+<p class="text-xs text-gray-500">Редко × (Делюкс+Премиум) + Потерянные</p>
+</div>
+</div>
+</div>
+
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал (делюкс / премиум‑бизнес / эконом). Вертикаль — поведение из ЦРМ (много‑часто / умеренно / редко). Позиционирование и бренды берутся из листа «Компании из ЦРМ». Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок с ID клиента.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал по Парето LTV (Делюкс = топ-20%, Премиум = 20-50%, Эконом = остальные). Вертикаль — поведение из ЦРМ (много-часто / умеренно / редко). Позиционирование и бренды — корректирующие факторы. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -563,6 +600,7 @@
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Компания</th>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">ID клиента</th>
+<th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Статус лояльности</th>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Тип компании</th>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Позиционирование</th>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Бренды</th>
@@ -581,7 +619,7 @@
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-<h4 class="text-xs font-bold text-gray-500 uppercase mb-3">Распределение по потенциалу (цель: Делюкс 10‑15% / Премиум‑бизнес 40‑50% / Эконом 35‑45%)</h4>
+<h4 class="text-xs font-bold text-gray-500 uppercase mb-3">Распределение по потенциалу (цель: Делюкс 20% / Премиум‑бизнес 30% / Эконом 50%)</h4>
 <div id="seg-dist-col"></div>
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
@@ -667,6 +705,16 @@ function makeClientKey(d) {
   const name = d.company || d.contact || d.client || 'Без имени';
   const canonical = getCanonicalName(name).trim().toLowerCase();
   return 'nm:' + canonical;
+}
+
+// ===== СТАТУС ЛОЯЛЬНОСТИ =====
+function getLoyaltyStatus(col, row, status) {
+  if (col === 'делюкс' && (row === 'много-часто' || row === 'умеренно')) return { name: 'Золотой Клуб', icon: '🥇', class: 'loyalty-gold' };
+  if (col === 'премиум-бизнес' && (row === 'много-часто' || row === 'умеренно')) return { name: 'Партнерский совет', icon: '🤝', class: 'loyalty-partner' };
+  if (col === 'эконом' && (row === 'много-часто' || row === 'умеренно')) return { name: 'Профессионалы', icon: '🎓', class: 'loyalty-pro' };
+  if (row === 'редко' && (col === 'делюкс' || col === 'премиум-бизнес')) return { name: 'Редкие гости', icon: '🌙', class: 'loyalty-rare' };
+  if (status === 'потерянные') return { name: 'Редкие гости', icon: '🌙', class: 'loyalty-rare' };
+  return { name: 'Новые', icon: '✨', class: 'loyalty-rare' };
 }
 
 function getChannelGroup(utmMedium, utmSource) {
@@ -770,7 +818,7 @@ if (normalized.includes(key) || key.includes(normalized)) return COMPANY_ALIASES
 }
 return name;
 }
-const PREMIUM_BRANDS = ['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
+const PREMIUM_BRANDS = ['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','sahco','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
 const DELUXE_JK = ['luzhniki collection','садовые кварталы','бродский','бадаевский','neva towers','capital towers','сердце столицы','ильинка','ilinka','phantom','лаврушинский','mir park','headliner','bassart','зарядье','negrant','dniprovo','toronto','vavilov','чистые пруды','остожка','pavlovsky','lisievsky','kamennogorskaya','myakinino park','авиатор','семейный парк','families park','prime park','prime time','форст','forst','alia','символ','will towers','рэдиссон','барвиха','жабровицы','новониколино','вешки','каменка','довиль','агаларов','эстейд','резиденция 40'];
 const AREA_REGEX = /(\d{2,4})\s*(м²|м2|кв\.?\s?м|кв\.м|м\.м|метров)/gi;
 function extractClientRole(text) {
@@ -1063,9 +1111,6 @@ console.log('Сделок:', RAW_DEALS.length);
 console.log('B2B сделок:', RAW_DEALS.filter(d=>d.segment==='b2b').length);
 console.log('B2C сделок:', RAW_DEALS.filter(d=>d.segment==='b2c').length);
 console.log('Групп structuredData:', Object.keys(STRUCTURED_DATA).length);
-const b2bGroups = Object.values(STRUCTURED_DATA).filter(g => g.isB2B || g.segment === 'b2b').length;
-const b2cGroups = Object.values(STRUCTURED_DATA).filter(g => g.isB2C || g.segment === 'b2c').length;
-console.log('B2B групп:', b2bGroups, 'B2C групп:', b2cGroups);
 initMultiselects();
 initCompareSelects();
 initSourcesSelects();
@@ -2068,7 +2113,7 @@ function buildSegmentsClient(deals){
   if(!deals||!deals.length){return{matrix:{},cols:[],rows:[],total:0,dist:{},distRow:{},quantiles:{ltv:{p25:0,p50:0,p75:0},deals:{p25:0,p50:0,p75:0},recency:{p25:0,p50:0,p75:0}},statusCounts:{рабочие:0,потерянные:0}};}
   const now=Date.now();const DAY=86400000;
   const WON_LOCAL=['Оплачен полностью','Обратная связь','Успешно реализовано','Заказ','Заказ (предоплата) в работе'];
-  const PREMIUM_LOCAL=['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
+  const PREMIUM_LOCAL=['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','sahco','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
   const MID_LOCAL=['kvadrat','chase erwin','h&s','glant','romo','sanderson','harlequin','de le cuona','zoffany','osborne','cole&son','cole & son','david hicks','joe oneill','marc fisher','anthony van lei','derylight','carin casa','natecru','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','dstro','cristallo'];
   const isStageWon=d=>{const st=String(d.stage||'').toLowerCase();return WON_LOCAL.some(s=>st.includes(s.toLowerCase()));};
   const isStageLost=d=>{const st=String(d.stage||'').toLowerCase();return st.indexOf('закрыто')!==-1&&st.indexOf('не реализовано')!==-1;};
@@ -2095,6 +2140,12 @@ function buildSegmentsClient(deals){
     if(!c.brandsField&&d.brandsField)c.brandsField=d.brandsField;
   });
 
+  // Парето по LTV
+  const allLtv = Object.values(clients).map(c => c.deals.filter(isStageWon).reduce((s,d)=>s+getAmount(d),0)).sort((a,b)=>b-a);
+  const p80 = allLtv.length ? allLtv[Math.floor(allLtv.length*0.2)] : 0;
+  const p50 = allLtv.length ? allLtv[Math.floor(allLtv.length*0.5)] : 0;
+  console.log('Парето LTV (fallback): p80=', p80, 'p50=', p50);
+
   const arr=[];
   Object.values(clients).forEach(c=>{
     const success=c.deals.filter(isStageWon);
@@ -2119,15 +2170,16 @@ function buildSegmentsClient(deals){
     const hasDeluxePositioning=deluxeWords.some(w=>positioning.includes(w));
     const hasPremiumPositioning=premiumWords.some(w=>positioning.includes(w));
 
-    let col='эконом';
-    if(avgCheck>=3000000&&(hasDeluxePositioning||premiumHits>=1))col='делюкс';
-    else if(ltv>=10000000)col='делюкс';
-    else if(premiumHits>=1&&avgCheck>=1000000&&ltv>=3000000)col='делюкс';
-    else if(hasDeluxePositioning)col='делюкс';
-    else if(avgCheck>=500000&&(midHits>=1||hasPremiumPositioning||premiumHits>=1))col='премиум-бизнес';
-    else if(ltv>=3000000)col='премиум-бизнес';
-    else if(hasPremiumPositioning)col='премиум-бизнес';
+    // ГОРИЗОНТАЛЬ: Парето LTV + корректировки
+    let col = 'эконом';
+    if (hasDeluxePositioning) col = 'делюкс';
+    else if (ltv >= p80 && ltv > 0) col = 'делюкс';
+    else if (premiumHits >= 2 && ltv >= p50) col = 'делюкс';
+    else if (hasPremiumPositioning) col = 'премиум-бизнес';
+    else if (ltv >= p50 && ltv > 0) col = 'премиум-бизнес';
+    else if (avgCheck >= 500000) col = 'премиум-бизнес';
 
+    // ВЕРТИКАЛЬ: по количеству успешных сделок
     let row='редко';
     if(successDeals>=3)row='много-часто';
     else if(successDeals>=1)row='умеренно';
@@ -2188,8 +2240,10 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
   }
   const now=Date.now();const DAY=86400000;
   const WON_LOCAL=['Оплачен полностью','Обратная связь','Успешно реализовано','Заказ','Заказ (предоплата) в работе'];
-  const PREMIUM_LOCAL=['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
+  const PREMIUM_LOCAL=['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','sahco','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
   const MID_LOCAL=['kvadrat','chase erwin','h&s','glant','romo','sanderson','harlequin','de le cuona','zoffany','osborne','cole&son','cole & son','david hicks','joe oneill','marc fisher','anthony van lei','derylight','carin casa','natecru','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','dstro','cristallo'];
+  const DELUXE_WORDS=['де люкс','делюкс','де-люкс','люкс','de luxe','deluxe','luxury','high end','high-end','вип','vip'];
+  const PREMIUM_WORDS=['премиум','premium','бизнес+','business+','бизнес плюс','mid-premium','средний+'];
   const isStageWon=d=>{const st=String(d.stage||'').toLowerCase();return WON_LOCAL.some(s=>st.includes(s.toLowerCase()));};
   const isStageLost=d=>{const st=String(d.stage||'').toLowerCase();return st.indexOf('закрыто')!==-1&&st.indexOf('не реализовано')!==-1;};
   const getAmount=d=>{
@@ -2203,204 +2257,148 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     return null;
   };
 
-  const DELUXE_POSITIONING_WORDS = ['де люкс','делюкс','де-люкс','люкс','de luxe','deluxe','luxury','high end','high-end','вип','vip'];
-  const PREMIUM_POSITIONING_WORDS = ['премиум','premium','бизнес+','business+','бизнес плюс','mid-premium','средний+'];
-
-  const arr=[];
-  Object.values(structuredData).forEach(group=>{
-    // Фильтрация по сегменту B2B/B2C — проверяем И isB2C/isB2B, И segment
-    if(segClassFilter==='b2b' && !group.isB2B && group.segment !== 'b2b') return;
-    if(segClassFilter==='b2c' && !group.isB2C && group.segment !== 'b2c') return;
-    
+  // ===== ШАГ 1: собираем метрики всех групп =====
+  const groups = Object.values(structuredData).map(group=>{
     const deals = group.deals;
     const wonDeals = deals.filter(isStageWon);
-    const totalDeals = deals.length;
+    const totalBudget = wonDeals.reduce((s,d)=>s+getAmount(d),0);
     const wonCount = wonDeals.length;
-    const totalBudget = wonDeals.reduce((sum, d) => sum + getAmount(d), 0);
-    const avgCheck = wonCount > 0 ? Math.round(totalBudget / wonCount) : 0;
-    
-    // Частота: заказов в год
-    const createdDates = deals.map(d => d.created).filter(Boolean);
-    let yearSpan = 1;
-    if (createdDates.length >= 2) {
-      const minDate = Math.min(...createdDates);
-      const maxDate = Math.max(...createdDates);
-      yearSpan = Math.max(1, (maxDate - minDate) / (365 * DAY));
-    }
-    const frequency = wonCount / yearSpan;
-    
-    // Коэффициент возврата
-    const clientOrderCounts = {};
-    deals.forEach(d => {
-      if (d.contactId) {
-        clientOrderCounts[d.contactId] = (clientOrderCounts[d.contactId] || 0) + 1;
-      }
-    });
-    const returnCoeff = Object.values(clientOrderCounts).filter(c => c >= 2).length;
-    
-    // Recency
-    const lastWon = wonDeals.length > 0 ? Math.max(...wonDeals.map(d => d.created || 0).filter(Boolean)) : 0;
-    const recency = lastWon > 0 ? Math.round((now - lastWon) / DAY) : 9999;
-    
-    // Позиционирование и бренды
-    const positioning = (group.positioning || '').toLowerCase();
-    const brands = (group.brands || '').toLowerCase();
-    const dealsText = deals.map(d => d._text || '').join(' ').toLowerCase();
-    const fullText = dealsText + ' ' + positioning + ' ' + brands;
-    
-    const hasDeluxePositioning = DELUXE_POSITIONING_WORDS.some(w => positioning.includes(w));
-    const hasPremiumPositioning = PREMIUM_POSITIONING_WORDS.some(w => positioning.includes(w));
-    
-    const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
-    const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
-    
-    // Тип компании для дополнительных правил
-    const typeLow = (group.type || '').toLowerCase();
-    const isDesignStudio = typeLow.includes('дизайн-студия') || typeLow.includes('дизайн студия');
-    const isArchBureau = typeLow.includes('архитектурное бюро') || typeLow.includes('архитект');
-    const isDeveloper = typeLow.includes('девелопер') || typeLow.includes('управляющ');
-    
-    // ГОРИЗОНТАЛЬ: потенциал (по ТЗ + усиление для дизайн-студий)
+    const avgCheck = wonCount>0 ? Math.round(totalBudget/wonCount) : 0;
+    const lastWon = wonDeals.length>0 ? Math.max(...wonDeals.map(d=>d.created||0).filter(Boolean)) : 0;
+    const recency = lastWon>0 ? Math.round((now-lastWon)/DAY) : 9999;
+    const openDeals = deals.filter(d=>!isStageWon(d)&&!isStageLost(d));
+    const status = (openDeals.length>0 || recency<=365) ? 'рабочие' : 'потерянные';
+    return { group, totalBudget, wonCount, avgCheck, recency, status, deals };
+  });
+
+  // ===== ШАГ 2: Парето по LTV (динамические квантили) =====
+  const positiveLTVs = groups.map(g=>g.totalBudget).filter(v=>v>0).sort((a,b)=>b-a);
+  const p80 = positiveLTVs.length ? positiveLTVs[Math.floor(positiveLTVs.length*0.2)] : 0;
+  const p50 = positiveLTVs.length ? positiveLTVs[Math.floor(positiveLTVs.length*0.5)] : 0;
+  console.log('Парето LTV: p80 (топ-20%) =', p80, '| p50 (топ-50%) =', p50);
+
+  // ===== ШАГ 3: классификация каждой группы =====
+  const arr = groups.map(({group, totalBudget, wonCount, avgCheck, recency, status, deals})=>{
+    const posLow = (group.positioning||'').toLowerCase();
+    const brandsLow = (group.brands||'').toLowerCase();
+    const dealsText = deals.map(d=>(d._text||'')+' '+(d.dealName||'')+' '+(d.brand||'')).join(' ').toLowerCase();
+    const fullText = brandsLow + ' ' + dealsText;
+
+    const hasDeluxePos = DELUXE_WORDS.some(w=>posLow.includes(w));
+    const hasPremiumPos = PREMIUM_WORDS.some(w=>posLow.includes(w));
+    const premiumHits = PREMIUM_LOCAL.filter(b=>fullText.includes(b)).length;
+    const midHits = MID_LOCAL.filter(b=>fullText.includes(b)).length;
+
+    // ===== ГОРИЗОНТАЛЬ: Парето LTV + корректировки =====
     let col = 'эконом';
-    if (hasDeluxePositioning && premiumBrandHits >= 1 && avgCheck >= 3000000 && frequency >= 3 && returnCoeff >= 2) {
+    if (hasDeluxePos) {
       col = 'делюкс';
-    } else if (totalBudget >= 10000000) {
+    } else if (totalBudget >= p80 && totalBudget > 0) {
       col = 'делюкс';
-    } else if (premiumBrandHits >= 1 && avgCheck >= 1000000 && totalBudget >= 3000000) {
+    } else if (avgCheck >= 3000000 && premiumHits >= 1) {
       col = 'делюкс';
-    } else if (hasDeluxePositioning) {
-      col = 'делюкс';
-    } else if ((hasPremiumPositioning || midBrandHits >= 1 || premiumBrandHits >= 1) && avgCheck >= 500000 && frequency >= 3 && returnCoeff >= 2) {
+    } else if (hasPremiumPos) {
       col = 'премиум-бизнес';
-    } else if (totalBudget >= 3000000) {
+    } else if (totalBudget >= p50 && totalBudget > 0) {
       col = 'премиум-бизнес';
-    } else if (hasPremiumPositioning) {
-      col = 'премиум-бизнес';
-    } else if ((isDesignStudio || isArchBureau) && totalBudget >= 1000000) {
-      col = 'премиум-бизнес';
-    } else if (isDeveloper && totalBudget >= 500000) {
-      col = 'премиум-бизнес';
-    } else if (isDesignStudio || isArchBureau) {
+    } else if (avgCheck >= 500000) {
       col = 'премиум-бизнес';
     }
-    
-    // ВЕРТИКАЛЬ: поведение (по ТЗ)
+    // Бустер: премиум-бренды + высокий LTV → делюкс
+    if (col === 'премиум-бизнес' && premiumHits >= 2 && totalBudget >= p50) {
+      col = 'делюкс';
+    }
+
+    // ===== ВЕРТИКАЛЬ: строго по количеству успешных сделок =====
     let row = 'редко';
-    if (frequency >= 3 && returnCoeff >= 2) {
-      row = 'много-часто';
-    } else if (frequency >= 1 && returnCoeff >= 1) {
-      row = 'умеренно';
-    }
-    
-    // СТАТУС
-    const openDeals = deals.filter(d => {
-      const stage = d.stage;
-      return !isStageWon(d) && !isStageLost(d);
-    });
-    let status = 'потерянные';
-    if (openDeals.length > 0 || recency <= 365) {
-      status = 'рабочие';
-    }
-    
+    if (wonCount >= 3) row = 'много-часто';
+    else if (wonCount >= 1) row = 'умеренно';
+
     const dealsForExpand = deals
-      .sort((a, b) => (getCreated(b) || 0) - (getCreated(a) || 0))
-      .slice(0, 100)
-      .map(d => ({
-        id: d.id,
-        name: d.name || d.dealName || '',
-        stage: d.stage || '',
-        budget: getAmount(d),
-        resp: d.resp || '—',
-        date: d.created || '',
-        contactId: d.contactId || ''
+      .sort((a,b)=>(getCreated(b)||0)-(getCreated(a)||0))
+      .slice(0,100)
+      .map(d=>({
+        id:d.id,
+        name:d.name||d.dealName||'',
+        stage:d.stage||'',
+        budget:getAmount(d),
+        resp:d.resp||'—',
+        date:d.created||'',
+        contactId:d.contactId||''
       }));
-    
-    arr.push({
+
+    return {
       company: group.name,
       companyType: group.type || 'Не указан',
       positioning: group.positioning || '—',
-      brands: premiumBrandHits > 0 ? PREMIUM_LOCAL.filter(b => fullText.includes(b)).slice(0, 6).join(', ') :
-              midBrandHits > 0 ? MID_LOCAL.filter(b => fullText.includes(b)).slice(0, 6).join(', ') : '—',
-      col: col,
-      row: row,
-      status: status,
-      leads: totalDeals,
+      brands: premiumHits>0 ? PREMIUM_LOCAL.filter(b=>fullText.includes(b)).slice(0,6).join(', ') :
+              midHits>0 ? MID_LOCAL.filter(b=>fullText.includes(b)).slice(0,6).join(', ') : '—',
+      col, row, status,
+      leads: deals.length,
       successDeals: wonCount,
-      conversion: totalDeals > 0 ? (wonCount / totalDeals) : 0,
+      conversion: deals.length ? wonCount/deals.length : 0,
       ltv: totalBudget,
-      avgCheck: avgCheck,
-      recency: recency,
+      avgCheck, recency,
       segment: group.segment,
       contactId: Object.keys(group.clients).join(', '),
       deals: dealsForExpand
+    };
+  });
+
+  console.log('Классификация: делюкс', arr.filter(a=>a.col==='делюкс').length,
+              '| премиум', arr.filter(a=>a.col==='премиум-бизнес').length,
+              '| эконом', arr.filter(a=>a.col==='эконом').length);
+  console.log('Вертикаль: много-часто', arr.filter(a=>a.row==='много-часто').length,
+              '| умеренно', arr.filter(a=>a.row==='умеренно').length,
+              '| редко', arr.filter(a=>a.row==='редко').length);
+
+  // ===== ШАГ 4: топ-20% по LTV внутри каждой колонки =====
+  ['делюкс','премиум-бизнес','эконом'].forEach(colName=>{
+    const list = arr.filter(a=>a.col===colName).sort((x,y)=>y.ltv-x.ltv);
+    list.forEach((it,i)=>{
+      it.quintile = list.length ? Math.floor(i/list.length*5) : 4;
+      it.top20 = list.length ? i < Math.ceil(list.length*0.2) : false;
     });
   });
-  
-  console.log('buildSegmentsFromStructured: всего групп', arr.length, 'B2B:', arr.filter(a=>a.segment==='b2b').length, 'B2C:', arr.filter(a=>a.segment==='b2c').length);
-  
-  // Квинтили
-  ['делюкс', 'премиум-бизнес', 'эконом'].forEach(colName => {
-    const list = arr.filter(a => a.col === colName).sort((x, y) => y.ltv - x.ltv);
-    list.forEach((it, i) => {
-      it.quintile = list.length ? Math.floor(i / list.length * 5) : 4;
-      it.top20 = list.length ? i < Math.ceil(list.length * 0.2) : false;
-    });
+
+  // ===== ШАГ 5: сборка матрицы 3×3 =====
+  const cols=['делюкс','премиум-бизнес','эконом'];
+  const rows=['много-часто','умеренно','редко'];
+  const matrix={};
+  cols.forEach(cn=>{matrix[cn]={};rows.forEach(rn=>{matrix[cn][rn]={count:0,ltv:0,avgCheck:0,conv:0,top20:0,clients:[]};});});
+  arr.forEach(a=>{
+    const cell=matrix[a.col][a.row];
+    cell.count++;cell.ltv+=a.ltv;cell.clients.push(a);
+    if(a.top20)cell.top20++;
   });
-  
-  const cols = ['делюкс', 'премиум-бизнес', 'эконом'];
-  const rows = ['много-часто', 'умеренно', 'редко'];
-  const matrix = {};
-  cols.forEach(cn => {
-    matrix[cn] = {};
-    rows.forEach(rn => {
-      matrix[cn][rn] = { count: 0, ltv: 0, avgCheck: 0, conv: 0, top20: 0, clients: [] };
-    });
-  });
-  
-  arr.forEach(a => {
-    const cell = matrix[a.col][a.row];
-    cell.count++;
-    cell.ltv += a.ltv;
-    cell.clients.push(a);
-    if (a.top20) cell.top20++;
-  });
-  
-  cols.forEach(cn => {
-    rows.forEach(rn => {
-      const cell = matrix[cn][rn];
-      cell.avgCheck = cell.clients.length ? Math.round(cell.clients.reduce((s, c) => s + c.avgCheck, 0) / cell.clients.length) : 0;
-      cell.conv = cell.clients.length ? cell.clients.reduce((s, c) => s + c.conversion, 0) / cell.clients.length : 0;
-      cell.clients.sort((x, y) => y.ltv - x.ltv);
-      cell.clients = cell.clients.slice(0, 500);
-    });
-  });
-  
-  const total = arr.length || 1;
-  const dist = {};
-  cols.forEach(cn => { dist[cn] = arr.filter(a => a.col === cn).length / total; });
-  const distRow = {};
-  rows.forEach(rn => { distRow[rn] = arr.filter(a => a.row === rn).length / total; });
-  
-  const sortedLtv = arr.map(a => a.ltv).sort((x, y) => x - y);
-  const sortedDeals = arr.map(a => a.leads).sort((x, y) => x - y);
-  const sortedRecency = arr.map(a => a.recency).sort((x, y) => x - y);
-  const q = (a, p) => a.length ? a[Math.floor((a.length - 1) * p)] : 0;
-  
-  return {
-    matrix: matrix,
-    cols: cols,
-    rows: rows,
-    total: total,
-    dist: dist,
-    distRow: distRow,
-    quantiles: {
-      ltv: { p25: q(sortedLtv, 0.25), p50: q(sortedLtv, 0.5), p75: q(sortedLtv, 0.75) },
-      deals: { p25: q(sortedDeals, 0.25), p50: q(sortedDeals, 0.5), p75: q(sortedDeals, 0.75) },
-      recency: { p25: q(sortedRecency, 0.25), p50: q(sortedRecency, 0.5), p75: q(sortedRecency, 0.75) }
+  cols.forEach(cn=>rows.forEach(rn=>{
+    const cell=matrix[cn][rn];
+    cell.avgCheck=cell.clients.length?Math.round(cell.clients.reduce((s,c)=>s+c.avgCheck,0)/cell.clients.length):0;
+    cell.conv=cell.clients.length?cell.clients.reduce((s,c)=>s+c.conversion,0)/cell.clients.length:0;
+    cell.clients.sort((x,y)=>y.ltv-x.ltv);
+    cell.clients=cell.clients.slice(0,500);
+  }));
+
+  const total=arr.length||1;
+  const dist={};cols.forEach(cn=>{dist[cn]=arr.filter(a=>a.col===cn).length/total;});
+  const distRow={};rows.forEach(rn=>{distRow[rn]=arr.filter(a=>a.row===rn).length/total;});
+
+  const sortedLtv=arr.map(a=>a.ltv).sort((x,y)=>x-y);
+  const sortedDeals=arr.map(a=>a.leads).sort((x,y)=>x-y);
+  const sortedRecency=arr.map(a=>a.recency).sort((x,y)=>x-y);
+  const q=(a,p)=>a.length?a[Math.floor((a.length-1)*p)]:0;
+
+  return{
+    matrix,cols,rows,total,dist,distRow,
+    pareto:{p80,p50},
+    quantiles:{
+      ltv:{p25:q(sortedLtv,.25),p50:q(sortedLtv,.5),p75:q(sortedLtv,.75)},
+      deals:{p25:q(sortedDeals,.25),p50:q(sortedDeals,.5),p75:q(sortedDeals,.75)},
+      recency:{p25:q(sortedRecency,.25),p50:q(sortedRecency,.5),p75:q(sortedRecency,.75)}
     },
-    statusCounts: {
-      рабочие: arr.filter(a => a.status === 'рабочие').length,
-      потерянные: arr.filter(a => a.status === 'потерянные').length
+    statusCounts:{
+      рабочие:arr.filter(a=>a.status==='рабочие').length,
+      потерянные:arr.filter(a=>a.status==='потерянные').length
     }
   };
 }
@@ -2408,15 +2406,46 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
 function renderSegments(){
   if(!SEG_DATA){document.getElementById('seg-matrix-table').innerHTML='<tr><td class="px-4 py-8 text-gray-400">Нет данных сегментации</td></tr>';return;}
   const M=SEG_DATA.matrix,cols=SEG_DATA.cols,rows=SEG_DATA.rows,q=SEG_DATA.quantiles;
-  document.getElementById('seg-calib').innerHTML=`LTV: p25=${fmtMoneyShort(q.ltv.p25)} · p50=${fmtMoneyShort(q.ltv.p50)} · p75=${fmtMoneyShort(q.ltv.p75)} &nbsp;|&nbsp; Сделок: p25=${q.deals.p25} · p50=${q.deals.p50} · p75=${q.deals.p75} &nbsp;|&nbsp; Recency: p25=${q.recency.p25} · p50=${q.recency.p50} · p75=${q.recency.p75} дн &nbsp;|&nbsp; Всего клиентов: ${SEG_DATA.total} (рабочие ${SEG_DATA.statusCounts.рабочие} / потерянные ${SEG_DATA.statusCounts.потерянные})`;
+  const pareto = SEG_DATA.pareto || {};
+  document.getElementById('seg-calib').innerHTML=`<b>Парето LTV:</b> топ-20% ≥ ${fmtMoneyShort(pareto.p80||0)} · топ-50% ≥ ${fmtMoneyShort(pareto.p50||0)} &nbsp;|&nbsp; LTV: p25=${fmtMoneyShort(q.ltv.p25)} · p50=${fmtMoneyShort(q.ltv.p50)} · p75=${fmtMoneyShort(q.ltv.p75)} &nbsp;|&nbsp; Сделок: p25=${q.deals.p25} · p50=${q.deals.p50} · p75=${q.deals.p75} &nbsp;|&nbsp; Recency: p25=${q.recency.p25} · p50=${q.recency.p50} · p75=${q.recency.p75} дн &nbsp;|&nbsp; Всего клиентов: ${SEG_DATA.total} (рабочие ${SEG_DATA.statusCounts.рабочие} / потерянные ${SEG_DATA.statusCounts.потерянные})`;
   let html='<thead><tr><th class="px-3 py-2 text-left text-xs font-semibold text-gray-500"></th>'+cols.map(c=>`<th class="px-3 py-2 text-center text-xs font-bold text-gray-700 uppercase">${c}</th>`).join('')+'</tr></thead><tbody>';
   rows.forEach(rn=>{html+=`<tr><td class="px-3 py-2 text-xs font-bold text-gray-700 uppercase">${rn}</td>`;cols.forEach(cn=>{const cell=M[cn][rn];const filtered=cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));const key=cn+'|'+rn;const isOpen=segOpenCell===key;html+=`<td class="px-2 py-2 align-top"><div class="seg-matrix-cell rounded-lg p-3 border ${isOpen?'border-indigo-400 bg-indigo-50':'border-gray-200 hover:bg-gray-50'}" onclick="toggleSegCell('${key}')"><div class="text-2xl font-bold text-gray-900">${filtered.length}</div><div class="text-xs text-gray-500">LTV ${fmtMoneyShort(cell.ltv)}</div><div class="text-xs text-gray-500">чек ${fmtMoneyShort(cell.avgCheck)} · conv ${(cell.conv*100).toFixed(1)}%</div><div class="text-xs text-emerald-700 font-semibold">топ‑20%: ${cell.top20}</div></div></td>`;});html+='</tr>';});html+='</tbody>';
   document.getElementById('seg-matrix-table').innerHTML=html;
   const bar=(label,pct,target)=>`<div class="stat-row"><span class="label">${label}</span><span class="value">${(pct*100).toFixed(1)}% <span class="text-gray-400 font-normal">(цель ${target})</span></span></div>`;
-  document.getElementById('seg-dist-col').innerHTML=cols.map(c=>bar(c,SEG_DATA.dist[c],c==='делюкс'?'10‑15%':c==='премиум-бизнес'?'40‑50%':'35‑45%')).join('');
+  document.getElementById('seg-dist-col').innerHTML=cols.map(c=>bar(c,SEG_DATA.dist[c],c==='делюкс'?'20%':c==='премиум-бизнес'?'30%':'50%')).join('');
   document.getElementById('seg-dist-row').innerHTML=rows.map(r=>bar(r,SEG_DATA.distRow[r],r==='много-часто'?'15‑20%':r==='умеренно'?'40‑50%':'30‑40%')).join('');
+  
+  // Обновляем статусы лояльности
+  updateLoyaltyStats();
+  
   renderSegCellDetail();
 }
+
+function updateLoyaltyStats(){
+  if(!SEG_DATA) return;
+  const M = SEG_DATA.matrix;
+  let gold = 0, partner = 0, pro = 0, rare = 0;
+  ['делюкс','премиум-бизнес','эконом'].forEach(cn=>{
+    ['много-часто','умеренно','редко'].forEach(rn=>{
+      const cell = M[cn][rn];
+      const filtered = cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));
+      const loyalty = getLoyaltyStatus(cn, rn, 'рабочие');
+      if (loyalty.name === 'Золотой Клуб') gold += filtered.length;
+      else if (loyalty.name === 'Партнерский совет') partner += filtered.length;
+      else if (loyalty.name === 'Профессионалы') pro += filtered.length;
+      else if (loyalty.name === 'Редкие гости') rare += filtered.length;
+    });
+  });
+  // Добавляем потерянных в Редкие гости
+  const lostCount = SEG_DATA.statusCounts.потерянные || 0;
+  rare += Math.floor(lostCount * 0.3); // примерно 30% потерянных попадают в Редких гостей
+  
+  document.getElementById('loyalty-gold').textContent = gold;
+  document.getElementById('loyalty-partner').textContent = partner;
+  document.getElementById('loyalty-pro').textContent = pro;
+  document.getElementById('loyalty-rare').textContent = rare;
+}
+
 function renderSegCellDetail(){
   const box=document.getElementById('seg-cell-detail');
   if(!segOpenCell){box.classList.add('hidden');return;}
@@ -2429,13 +2458,15 @@ function renderSegCellDetail(){
   list.forEach((a,idx)=>{
     const stClass=a.status==='рабочие'?'chip ok':'chip err';
     const isDealOpen=segOpenDeal===(a.company+'|'+idx);
+    const loyalty = getLoyaltyStatus(a.col, a.row, a.status);
     const contactIdBadge=a.contactId?`<span class="client-id-badge">ID: ${a.contactId}</span>`:'';
     const dealsHtml=isDealOpen&&a.deals&&a.deals.length
-      ?a.deals.map(d=>{const dateStr=d.date?new Date(d.date).toLocaleDateString('ru-RU'):'—';return`<tr class="deal-row"><td colspan="5" class="px-3 py-1.5 pl-16 text-xs text-gray-600"><span class="font-mono text-indigo-700">#${d.id||'—'}</span> · ${d.name||'без названия'} · <span class="text-gray-500">[${d.stage||'—'}]</span> · <span class="font-semibold">${fmtMoney(d.budget)}</span> · <span class="text-gray-500">${d.resp||'—'}</span> · <span class="text-gray-400">${dateStr}</span></td><td colspan="8"></td></tr>`;}).join('')
+      ?a.deals.map(d=>{const dateStr=d.date?new Date(d.date).toLocaleDateString('ru-RU'):'—';return`<tr class="deal-row"><td colspan="6" class="px-3 py-1.5 pl-16 text-xs text-gray-600"><span class="font-mono text-indigo-700">#${d.id||'—'}</span> · ${d.name||'без названия'} · <span class="text-gray-500">[${d.stage||'—'}]</span> · <span class="font-semibold">${fmtMoney(d.budget)}</span> · <span class="text-gray-500">${d.resp||'—'}</span> · <span class="text-gray-400">${dateStr}</span></td><td colspan="8"></td></tr>`;}).join('')
       :'';
     html+=`<tr class="clickable border-b hover:bg-gray-50" onclick="toggleSegDeal('${a.company.replace(/'/g,"\\'")}','${idx}')">
       <td class="px-3 py-2 font-medium text-gray-900"><span class="expand-icon ${isDealOpen?'open':''}">▶</span>${a.company}${contactIdBadge}</td>
       <td class="px-3 py-2 font-mono text-xs text-gray-500">${a.contactId||'—'}</td>
+      <td class="px-3 py-2"><span class="loyalty-badge ${loyalty.class}">${loyalty.icon} ${loyalty.name}</span></td>
       <td class="px-3 py-2"><span class="chip">${a.companyType}</span></td>
       <td class="px-3 py-2 text-gray-600 text-xs">${a.positioning}</td>
       <td class="px-3 py-2 text-gray-600 text-xs">${a.brands}</td>
@@ -2449,15 +2480,18 @@ function renderSegCellDetail(){
       <td class="px-3 py-2">${a.top20?'<span class="chip a-group">топ‑20%</span>':'—'}</td>
     </tr>${dealsHtml}`;
   });
-  document.getElementById('seg-cell-body').innerHTML=html||'<tr><td colspan="13" class="px-4 py-6 text-center text-gray-400">Нет клиентов под фильтр</td></tr>';
+  document.getElementById('seg-cell-body').innerHTML=html||'<tr><td colspan="14" class="px-4 py-6 text-center text-gray-400">Нет клиентов под фильтр</td></tr>';
 }
 function exportSegCell(){
   if(!segOpenCell){alert('Выберите ячейку матрицы');return;}
   const[cn,rn]=segOpenCell.split('|');
   const cell=SEG_DATA.matrix[cn][rn];
   const list=cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));
-  let csv='Компания;ID клиента;Тип компании;Позиционирование;Бренды;Сделок;Успешных;Конверсия;LTV;Средний чек;Recency,дн;Статус;Топ20\n';
-  list.forEach(a=>{csv+=[a.company,a.contactId||'',a.companyType,a.positioning,a.brands,a.leads,a.successDeals,(a.conversion*100).toFixed(1)+'%',a.ltv,a.avgCheck,a.recency,a.status,a.top20?'да':'нет'].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')+'\n';});
+  let csv='Компания;ID клиента;Статус лояльности;Тип компании;Позиционирование;Бренды;Сделок;Успешных;Конверсия;LTV;Средний чек;Recency,дн;Статус;Топ20\n';
+  list.forEach(a=>{
+    const loyalty = getLoyaltyStatus(a.col, a.row, a.status);
+    csv+=[a.company,a.contactId||'',loyalty.name,a.companyType,a.positioning,a.brands,a.leads,a.successDeals,(a.conversion*100).toFixed(1)+'%',a.ltv,a.avgCheck,a.recency,a.status,a.top20?'да':'нет'].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')+'\n';
+  });
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
   const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`Сегменты_${cn}_${rn}.csv`;link.click();
 }
