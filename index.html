@@ -664,7 +664,6 @@ function makeClientKey(d) {
   const name = d.company || d.contact || d.client || 'Без имени';
   const canonical = getCanonicalName(name).trim().toLowerCase();
   if (!canonical || /^\d+$/.test(canonical)) return 'nm:' + canonical + '#' + (d.id || Math.random());
-  // Однословные короткие имена без идентификаторов — не склеиваем
   if (!canonical.includes(' ') && canonical.length <= 10 && !COMPANY_ALIASES[canonical]) {
     return 'nm:' + canonical + '#' + (d.id || Math.random());
   }
@@ -2108,7 +2107,6 @@ function buildSegmentsClient(deals){
     const hasDeluxePositioning=deluxeWords.some(w=>positioning.includes(w));
     const hasPremiumPositioning=premiumWords.some(w=>positioning.includes(w));
 
-    // ГОРИЗОНТАЛЬ (потенциал) — с использованием позиционирования из ЦРМ
     let col='эконом';
     if(avgCheck>=3000000&&(hasDeluxePositioning||premiumHits>=1))col='делюкс';
     else if(ltv>=10000000)col='делюкс';
@@ -2118,7 +2116,6 @@ function buildSegmentsClient(deals){
     else if(ltv>=3000000)col='премиум-бизнес';
     else if(hasPremiumPositioning)col='премиум-бизнес';
 
-    // ВЕРТИКАЛЬ (поведение) — только успешные сделки
     let row='редко';
     if(successDeals>=3)row='много-часто';
     else if(successDeals>=1)row='умеренно';
@@ -2126,7 +2123,6 @@ function buildSegmentsClient(deals){
     const openDeals=c.deals.filter(d=>!isStageWon(d)&&!isStageLost(d));
     let status='потерянные';if(openDeals.length>0||recency<=365)status='рабочие';
 
-    // Сделки для раскрытия
     const dealsForExpand=c.deals
       .sort((a,b)=>(getCreated(b)||0)-(getCreated(a)||0))
       .slice(0,100)
