@@ -2075,6 +2075,15 @@ function fmtMoney(n){if(!n&&n!==0)return '0 ₽';return new Intl.NumberFormat('r
 // ===== КЛИЕНТСКАЯ ВЕРСИЯ buildSegments (пересчитывается при фильтрах) =====
 function buildSegmentsClient(deals){
   if(!deals||!deals.length){return{matrix:{},cols:[],rows:[],total:0,dist:{},distRow:{},quantiles:{ltv:{p25:0,p50:0,p75:0},deals:{p25:0,p50:0,p75:0},recency:{p25:0,p50:0,p75:0}},statusCounts:{рабочие:0,потерянные:0}};}
+  
+  // Отладка: проверяем, есть ли segment в данных
+  const segCounts = {};
+  deals.forEach(d => {
+    const seg = d.segment || 'undefined';
+    segCounts[seg] = (segCounts[seg] || 0) + 1;
+  });
+  console.log('buildSegmentsClient: распределение сегментов в deals:', segCounts);
+  
   const now=Date.now();const DAY=86400000;
   const WON_LOCAL=['Оплачен полностью','Обратная связь','Успешно реализовано','Заказ'];
   const PREMIUM_LOCAL=['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
@@ -2097,14 +2106,36 @@ function buildSegmentsClient(deals){
   const clients={};
   deals.forEach(d=>{
     const key = makeClientKey(d);
-    const seg = determineSegmentClient(d);
-    if(!clients[key]){clients[key]={company:getCanonicalName(getName(d)),deals:[],brand:'',_text:'',companyType:'',segment:seg,positioning:'',brandsField:'',contactId:d.contactId||''};}
+    
+    // Усиленное определение сегмента
+    let seg = d.segment;
+    if (!seg || seg === 'undefined') {
+      // Fallback: определяем по типу компании
+      const companyType = (d.companyType || d.type || '').toLowerCase();
+      const position = (d.position || '').toLowerCase();
+      const name = (d.client || d.company || '').toLowerCase();
+      
+      // B2C маркеры
+      if (companyType.includes('частный клиент') || companyType.includes('клиент (частник)')) seg = 'b2c';
+      else if (position.includes('клиент (частник)') || position.includes('частный клиент')) seg = 'b2c';
+      else if (companyType.includes('частн') && !companyType.includes('дизайнер') && !companyType.includes('архитект')) seg = 'b2c';
+      else if (name.includes('частн') && !name.includes('дизайнер') && !name.includes('архитект')) seg = 'b2c';
+      else seg = 'b2b'; // По умолчанию B2B
+    }
+    
+    if(!clients[key]){clients[key]={company:getCanonicalName(getName(d)),deals:[],brand:'',_text:'',companyType:'',segment:seg,positioning:'',brandsField:''};}
     const c=clients[key];c.deals.push(d);c._text+=' '+getText(d);
     if(d.companyType&&d.companyType!=='Не указан')c.companyType=d.companyType;
     if(!c.positioning&&d.positioning)c.positioning=d.positioning;
     if(!c.brandsField&&d.brandsField)c.brandsField=d.brandsField;
-    if(!c.contactId&&d.contactId)c.contactId=d.contactId;
   });
+
+  // Отладка: считаем клиентов по сегментам
+  const clientSegCounts = {};
+  Object.values(clients).forEach(c => {
+    clientSegCounts[c.segment] = (clientSegCounts[c.segment] || 0) + 1;
+  });
+  console.log('buildSegmentsClient: клиенты по сегментам:', clientSegCounts);
 
   const arr=[];
   Object.values(clients).forEach(c=>{
@@ -2155,8 +2186,7 @@ function buildSegmentsClient(deals){
         stage:d.stage||'',
         budget:getAmount(d),
         resp:d.resp||'—',
-        date:d.created||'',
-        contactId:d.contactId||c.contactId||''
+        date:d.created||''
       }));
 
     arr.push({
@@ -2168,7 +2198,6 @@ function buildSegmentsClient(deals){
       leads:totalDeals,successDeals:successDeals,conversion:conversion,
       ltv:ltv,avgCheck:avgCheck,recency:recency,
       segment:c.segment,
-      contactId:c.contactId||'',
       deals:dealsForExpand
     });
   });
