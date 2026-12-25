@@ -705,10 +705,8 @@ function makeClientKey(d) {
 
 // ===== КЛЮЧ ДЛЯ B2B ВОРОНКИ (по компании) =====
 function makeB2BKey(d) {
-  // Для B2B воронки ключ = название компании
-  if (d.isB2B && d.companyName) return 'comp:' + matchKey(d.companyName);
-  if (d.company) return 'comp:' + matchKey(d.company);
-  // Для B2C — по контакту
+  if (d.isB2B && d.companyName) return 'comp:' + normalizeForMatch(d.companyName);
+  if (d.company) return 'comp:' + normalizeForMatch(d.company);
   return makeClientKey(d);
 }
 
