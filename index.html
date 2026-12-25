@@ -669,28 +669,6 @@ function makeClientKey(d) {
   return 'nm:' + canonical;
 }
 
-// ===== FALLBACK: определение сегмента на клиенте =====
-function determineSegmentClient(d) {
-  // Если сервер передал segment — используем его
-  if (d.segment === 'b2c' || d.segment === 'b2b') return d.segment;
-  
-  const companyType = (d.companyType || d.type || '').toLowerCase();
-  const position = (d.position || '').toLowerCase();
-  const name = (d.client || d.company || '').toLowerCase();
-  
-  // Главный маркер B2C: должность = "Клиент (частник)"
-  if (position.includes('клиент (частник)') || position.includes('частный клиент')) return 'b2c';
-  if (companyType.includes('клиент (частник)') || companyType.includes('частный клиент')) return 'b2c';
-  
-  // B2B маркеры
-  const b2bMarkers = ['студия','studio','бюро','buro','архитект','architect','дизайн','design','interior','group','групп','проект','project','комплект','комплектатор','поставщик','vendor','девелоп','застройщик','салон','showroom','шоурум','магазин','shop','gallery','фабрик','factory','управляющ','management','представитель','representative','ооо','ип ','ip ','inc ','ltd ','llc ','b2b','horeca','отель','hotel','ресторан','restaurant','кафе','cafe','клуб','club','центр','center'];
-  if (b2bMarkers.some(m => name.includes(m))) return 'b2b';
-  if (companyType.includes('дизайнер') || companyType.includes('архитект') || companyType.includes('студия') || companyType.includes('бюро')) return 'b2b';
-  if (position.includes('дизайнер') || position.includes('архитект') || position.includes('рук') || position.includes('основател')) return 'b2b';
-  
-  return 'b2b';
-}
-
 function getChannelGroup(utmMedium, utmSource) {
 const med = (utmMedium || '').toLowerCase().trim();
 const src = (utmSource || '').toLowerCase().trim();
@@ -1080,8 +1058,14 @@ SEG_DATA=data.segments||null;
 STRUCTURED_DATA=data.structuredData||{};
 document.getElementById('last-updated').textContent=`Обновлено: ${data.lastUpdated}`;
 document.getElementById('info-line').textContent=`Лист: "${data.detectedSheet}" · Сделок: ${RAW_DEALS.length} · Годы: ${FILTERS.years.join(', ')} · B2B: ${data.typeMatches||0} · B2C: ${data.b2cMatches||0}`;
-console.log('Загружено сделок:', RAW_DEALS.length);
-console.log('B2B:', RAW_DEALS.filter(d=>d.segment==='b2b').length, 'B2C:', RAW_DEALS.filter(d=>d.segment==='b2c').length);
+console.log('=== ЗАГРУЗКА ДАННЫХ ===');
+console.log('Сделок:', RAW_DEALS.length);
+console.log('B2B сделок:', RAW_DEALS.filter(d=>d.segment==='b2b').length);
+console.log('B2C сделок:', RAW_DEALS.filter(d=>d.segment==='b2c').length);
+console.log('Групп structuredData:', Object.keys(STRUCTURED_DATA).length);
+const b2bGroups = Object.values(STRUCTURED_DATA).filter(g => g.isB2B || g.segment === 'b2b').length;
+const b2cGroups = Object.values(STRUCTURED_DATA).filter(g => g.isB2C || g.segment === 'b2c').length;
+console.log('B2B групп:', b2bGroups, 'B2C групп:', b2cGroups);
 initMultiselects();
 initCompareSelects();
 initSourcesSelects();
@@ -1250,7 +1234,7 @@ if(abcGroups.length)abcData=abcData.filter(c=>abcGroups.includes(c.abc));
 const activeCount=years.length+months.length+types.length+stages.length+abcGroups.length+sources.length+sourceGroups.length+utmGroups.length;
 document.getElementById('filter-count').textContent=activeCount>0?`Активных фильтров: ${activeCount}`:'';
 resetExpandState();
-// Пересчёт матрицы сегментов с учётом фильтров — используем structuredData если есть
+// Пересчёт матрицы сегментов — используем structuredData если есть
 if (Object.keys(STRUCTURED_DATA).length > 0) {
   SEG_DATA = buildSegmentsFromStructured(STRUCTURED_DATA, filteredDeals);
 } else {
@@ -2104,8 +2088,7 @@ function buildSegmentsClient(deals){
   const clients={};
   deals.forEach(d=>{
     const key = makeClientKey(d);
-    const seg = determineSegmentClient(d);
-    if(!clients[key]){clients[key]={company:getCanonicalName(getName(d)),deals:[],brand:'',_text:'',companyType:'',segment:seg,positioning:'',brandsField:''};}
+    if(!clients[key]){clients[key]={company:getCanonicalName(getName(d)),deals:[],brand:'',_text:'',companyType:'',segment:d.segment||'b2b',positioning:'',brandsField:''};}
     const c=clients[key];c.deals.push(d);c._text+=' '+getText(d);
     if(d.companyType&&d.companyType!=='Не указан')c.companyType=d.companyType;
     if(!c.positioning&&d.positioning)c.positioning=d.positioning;
@@ -2225,9 +2208,9 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
 
   const arr=[];
   Object.values(structuredData).forEach(group=>{
-    // Фильтрация по сегменту B2B/B2C
-    if(segClassFilter==='b2b' && !group.isB2B) return;
-    if(segClassFilter==='b2c' && !group.isB2C) return;
+    // Фильтрация по сегменту B2B/B2C — проверяем И isB2C/isB2B, И segment
+    if(segClassFilter==='b2b' && !group.isB2B && group.segment !== 'b2b') return;
+    if(segClassFilter==='b2c' && !group.isB2C && group.segment !== 'b2c') return;
     
     const deals = group.deals;
     const wonDeals = deals.filter(isStageWon);
@@ -2271,7 +2254,13 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
-    // ГОРИЗОНТАЛЬ: потенциал (по ТЗ)
+    // Тип компании для дополнительных правил
+    const typeLow = (group.type || '').toLowerCase();
+    const isDesignStudio = typeLow.includes('дизайн-студия') || typeLow.includes('дизайн студия');
+    const isArchBureau = typeLow.includes('архитектурное бюро') || typeLow.includes('архитект');
+    const isDeveloper = typeLow.includes('девелопер') || typeLow.includes('управляющ');
+    
+    // ГОРИЗОНТАЛЬ: потенциал (по ТЗ + усиление для дизайн-студий)
     let col = 'эконом';
     if (hasDeluxePositioning && premiumBrandHits >= 1 && avgCheck >= 3000000 && frequency >= 3 && returnCoeff >= 2) {
       col = 'делюкс';
@@ -2286,6 +2275,12 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     } else if (totalBudget >= 3000000) {
       col = 'премиум-бизнес';
     } else if (hasPremiumPositioning) {
+      col = 'премиум-бизнес';
+    } else if ((isDesignStudio || isArchBureau) && totalBudget >= 1000000) {
+      col = 'премиум-бизнес';
+    } else if (isDeveloper && totalBudget >= 500000) {
+      col = 'премиум-бизнес';
+    } else if (isDesignStudio || isArchBureau) {
       col = 'премиум-бизнес';
     }
     
@@ -2340,6 +2335,8 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
       deals: dealsForExpand
     });
   });
+  
+  console.log('buildSegmentsFromStructured: всего групп', arr.length, 'B2B:', arr.filter(a=>a.segment==='b2b').length, 'B2C:', arr.filter(a=>a.segment==='b2c').length);
   
   // Квинтили
   ['делюкс', 'премиум-бизнес', 'эконом'].forEach(colName => {
