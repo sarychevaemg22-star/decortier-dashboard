@@ -629,19 +629,6 @@
 </div>
 </div>
 <script>
-// ===== ВАЖНО: функция matchKey (нужна для makeB2BKey) =====
-function matchKey(name) {
-  if (!name) return '';
-  return String(name).toLowerCase()
-    .replace(/['"«»""`]/g, '')
-    .replace(/ооо\s*"?/gi, '').replace(/ооо/gi, '')
-    .replace(/ип\s*"?/gi, '').replace(/ип/gi, '')
-    .replace(/[.\-_\/,;()]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ё/g, 'е')
-    .trim();
-}
-
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGVYV8t0jRsoc3y8NqxK20dFUB2YR6F8ZjQ5OZJtfhCoyo7r8eNKi93cc6hY4w9c0i/exec';
 const WON_STAGES=['Оплачен полностью','Обратная связь','Успешно реализовано','Заказ','Заказ (предоплата) в работе'];
 const LOST_BASE='Закрыто и не реализовано';
@@ -718,9 +705,23 @@ function makeClientKey(d) {
 
 // ===== КЛЮЧ ДЛЯ B2B ВОРОНКИ (по компании) =====
 function makeB2BKey(d) {
-  if (d.isB2B && d.companyName) return 'comp:' + normalizeForMatch(d.companyName);
-  if (d.company) return 'comp:' + normalizeForMatch(d.company);
+  // Для B2B воронки ключ = название компании
+  if (d.isB2B && d.companyName) return 'comp:' + matchKey(d.companyName);
+  if (d.company) return 'comp:' + matchKey(d.company);
+  // Для B2C — по контакту
   return makeClientKey(d);
+}
+
+function matchKeyLocal(name) {
+  if (!name) return '';
+  return String(name).toLowerCase()
+    .replace(/['"«»""`]/g, '')
+    .replace(/ооо\s*"?/gi, '').replace(/ооо/gi, '')
+    .replace(/ип\s*"?/gi, '').replace(/ип/gi, '')
+    .replace(/[.\-_\/,;()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/ё/g, 'е')
+    .trim();
 }
 
 // ===== СТАТУС ЛОЯЛЬНОСТИ =====
@@ -1264,7 +1265,9 @@ return true;
 });
 const clientMap={};
 filteredDeals.forEach(d=>{
+  // КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: для B2B группируем по компании, для B2C — по контакту
   const clientKey = d.isB2B ? makeB2BKey(d) : makeClientKey(d);
+  // Имя для отображения: для B2B — название компании, для B2C — имя контакта
   const displayName = d.isB2B ? (d.companyName || d.company || d.client || 'Без имени') : (d.client || d.contact || 'Без имени');
   if(!clientMap[clientKey])clientMap[clientKey]={client:displayName,deals:0,closedDeals:0,revenue:0,closedDates:[],dealsList:[],responseTimes:[],cycleTimes:[],dealGaps:[],roleCount:{},companyTypeCount:{}};
   clientMap[clientKey].deals+=1;
@@ -1298,6 +1301,7 @@ if(abcGroups.length)abcData=abcData.filter(c=>abcGroups.includes(c.abc));
 const activeCount=years.length+months.length+types.length+stages.length+abcGroups.length+sources.length+sourceGroups.length+utmGroups.length;
 document.getElementById('filter-count').textContent=activeCount>0?`Активных фильтров: ${activeCount}`:'';
 resetExpandState();
+// Пересчёт матрицы сегментов — используем structuredData если есть
 if (Object.keys(STRUCTURED_DATA).length > 0) {
   SEG_DATA = buildSegmentsFromStructured(STRUCTURED_DATA, filteredDeals);
 } else {
@@ -1452,6 +1456,7 @@ tr.innerHTML=`<td class="px-2 py-2 text-gray-700">ИТОГО</td><td class="px-2
 tbody.appendChild(tr);
 }
 
+// ===== renderInWork — ИСПРАВЛЕНА ГРУППИРОВКА ДЛЯ B2B =====
 function renderInWork(){
 const inWorkDeals=filteredDeals.filter(d=>!isWon(d)&&!isLost(d));
 const clientMap={};
@@ -1482,6 +1487,7 @@ if(!iwShowAll&&sorted.length>IW_LIMIT){const trBtn=document.createElement('tr');
 else if(iwShowAll&&sorted.length>IW_LIMIT){const trBtn=document.createElement('tr');trBtn.innerHTML=`<td colspan="4" class="text-center py-3"><button class="text-sm text-gray-500 hover:underline" onclick="iwShowAll=false;renderInWork();">Свернуть до 20</button></td>`;tbody.appendChild(trBtn);}
 }
 
+// ===== renderBudgetCorridors — ИСПРАВЛЕНА ГРУППИРОВКА ДЛЯ B2B =====
 function renderBudgetCorridors(){
 const corridors=[{name:'до 100 тыс',min:0,max:100000},{name:'100 – 500 тыс',min:100000,max:500000},{name:'500 тыс – 1 млн',min:500000,max:1000000},{name:'более 1 млн',min:1000000,max:Infinity}];
 const clientTotalLTV={};
@@ -1535,6 +1541,7 @@ if(isExp)renderDealRows(r.dealsList,tbody,11);
 });
 }
 
+// ===== renderClosed — ИСПРАВЛЕНА ГРУППИРОВКА ДЛЯ B2B =====
 function renderClosed(){
 const closedDeals=filteredDeals.filter(isLost);
 const total=closedDeals.length;
@@ -2280,19 +2287,23 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     return null;
   };
 
+  // ===== КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: фильтрация сделок внутри групп =====
   const filteredDealIds = new Set((filteredDeals||[]).map(d => String(d.id)));
   const totalDealsInStructured = Object.values(structuredData).reduce((s,g)=>s+g.deals.length,0);
   const hasFilter = filteredDealIds.size > 0 && filteredDealIds.size < totalDealsInStructured;
 
   const arr=[];
   Object.values(structuredData).forEach(group=>{
+    // Фильтрация по сегменту B2B/B2C
     if(segClassFilter==='b2b' && !group.isB2B && group.segment !== 'b2b') return;
     if(segClassFilter==='b2c' && !group.isB2C && group.segment !== 'b2c') return;
     
+    // ===== ФИЛЬТРАЦИЯ ПО ПЕРИОДУ =====
     const deals = hasFilter 
       ? group.deals.filter(d => filteredDealIds.has(String(d.id)))
       : group.deals;
     
+    // Если после фильтрации в группе нет сделок — пропускаем
     if (deals.length === 0) return;
     
     const wonDeals = deals.filter(isStageWon);
@@ -2301,6 +2312,7 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const totalBudget = wonDeals.reduce((sum, d) => sum + getAmount(d), 0);
     const avgCheck = wonCount > 0 ? Math.round(totalBudget / wonCount) : 0;
     
+    // Частота: заказов в год
     const createdDates = deals.map(d => d.created).filter(Boolean);
     let yearSpan = 1;
     if (createdDates.length >= 2) {
@@ -2310,6 +2322,7 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     }
     const frequency = wonCount / yearSpan;
     
+    // Коэффициент возврата
     const clientOrderCounts = {};
     deals.forEach(d => {
       if (d.contactId) {
@@ -2318,9 +2331,11 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     });
     const returnCoeff = Object.values(clientOrderCounts).filter(c => c >= 2).length;
     
+    // Recency
     const lastWon = wonDeals.length > 0 ? Math.max(...wonDeals.map(d => d.created || 0).filter(Boolean)) : 0;
     const recency = lastWon > 0 ? Math.round((now - lastWon) / DAY) : 9999;
     
+    // Позиционирование и бренды (берём из группы — не зависят от периода)
     const positioning = (group.positioning || '').toLowerCase();
     const brands = (group.brands || '').toLowerCase();
     const dealsText = deals.map(d => d._text || '').join(' ').toLowerCase();
@@ -2332,11 +2347,13 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
+    // Тип компании
     const typeLow = (group.type || '').toLowerCase();
     const isDesignStudio = typeLow.includes('дизайн-студия') || typeLow.includes('дизайн студия');
     const isArchBureau = typeLow.includes('архитектурное бюро') || typeLow.includes('архитект');
     const isDeveloper = typeLow.includes('девелопер') || typeLow.includes('управляющ');
     
+    // ГОРИЗОНТАЛЬ: потенциал (по ТЗ)
     let col = 'эконом';
     if (hasDeluxePositioning && premiumBrandHits >= 1 && avgCheck >= 3000000 && frequency >= 3 && returnCoeff >= 2) {
       col = 'делюкс';
@@ -2360,10 +2377,12 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
       col = 'премиум-бизнес';
     }
     
+    // ВЕРТИКАЛЬ: по КОЛИЧЕСТВУ успешных сделок
     let row = 'редко';
     if (wonCount >= 3) row = 'много-часто';
     else if (wonCount >= 1) row = 'умеренно';
     
+    // СТАТУС
     const openDeals = deals.filter(d => !isStageWon(d) && !isStageLost(d));
     let status = 'потерянные';
     if (openDeals.length > 0 || recency <= 365) status = 'рабочие';
@@ -2406,6 +2425,7 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
               'B2B:', arr.filter(a=>a.segment==='b2b').length, 
               'B2C:', arr.filter(a=>a.segment==='b2c').length);
 
+  // Квинтили
   ['делюкс', 'премиум-бизнес', 'эконом'].forEach(colName => {
     const list = arr.filter(a => a.col === colName).sort((x, y) => y.ltv - x.ltv);
     list.forEach((it, i) => {
@@ -2482,6 +2502,7 @@ function renderSegments(){
   document.getElementById('seg-dist-col').innerHTML=cols.map(c=>bar(c,SEG_DATA.dist[c],c==='делюкс'?'20%':c==='премиум-бизнес'?'30%':'50%')).join('');
   document.getElementById('seg-dist-row').innerHTML=rows.map(r=>bar(r,SEG_DATA.distRow[r],r==='много-часто'?'15‑20%':r==='умеренно'?'40‑50%':'30‑40%')).join('');
   
+  // Обновляем статусы лояльности
   updateLoyaltyStats();
   
   renderSegCellDetail();
