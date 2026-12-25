@@ -657,19 +657,31 @@ renderSegTable(segClientsCache.filter(c => c.segment === currentSegTab));
 
 // ===== УНИВЕРСАЛЬНЫЙ КЛЮЧ КЛИЕНТА: ID контакта → телефон → email → имя =====
 function makeClientKey(d) {
+  // Приоритет 1: ID контакта (если есть)
   const cid = d.contactId ? String(d.contactId).trim() : '';
-  if (cid) return 'cid:' + cid;
+  if (cid && cid !== '-' && cid !== 'undefined') {
+    return 'cid:' + cid;
+  }
+  
+  // Приоритет 2: Телефон (последние 10 цифр)
   const phoneDigits = d.phone ? String(d.phone).replace(/\D/g, '').slice(-10) : '';
-  if (phoneDigits && phoneDigits.length >= 10) return 'ph:' + phoneDigits;
+  if (phoneDigits && phoneDigits.length >= 10) {
+    return 'ph:' + phoneDigits;
+  }
+  
+  // Приоритет 3: Email
   const emailLow = d.email ? String(d.email).toLowerCase().trim() : '';
-  if (emailLow) return 'em:' + emailLow;
+  if (emailLow) {
+    return 'em:' + emailLow;
+  }
+  
+  // Приоритет 4: Имя + ID сделки (уникальный ключ)
   const name = d.company || d.contact || d.client || 'Без имени';
   const canonical = getCanonicalName(name).trim().toLowerCase();
-  if (!canonical || /^\d+$/.test(canonical)) return 'nm:' + canonical + '#' + (d.id || Math.random());
-  if (!canonical.includes(' ') && canonical.length <= 10 && !COMPANY_ALIASES[canonical]) {
-    return 'nm:' + canonical + '#' + (d.id || Math.random());
-  }
-  return 'nm:' + canonical;
+  const dealId = d.id || Math.random().toString(36).substr(2, 9);
+  
+  // ВСЕГДА добавляем ID сделки для однословных имён
+  return 'nm:' + canonical + '#' + dealId;
 }
 
 // ===== FALLBACK: определение сегмента на клиенте =====
