@@ -76,6 +76,7 @@
 .seg-matrix-cell { cursor: pointer; transition: all 0.15s; }
 .seg-matrix-cell:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
 .seg-matrix-cell.active { border-color: #6366f1 !important; background: #eef2ff !important; }
+.client-id-badge { background:#eef2ff; color:#4338ca; padding:2px 8px; border-radius:4px; font-size:11px; font-family:monospace; margin-left:8px; }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased">
@@ -546,7 +547,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал (делюкс / премиум‑бизнес / эконом). Вертикаль — поведение из ЦРМ (много‑часто / умеренно / редко). Позиционирование и бренды берутся из листа «Компании из ЦРМ». Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал (делюкс / премиум‑бизнес / эконом). Вертикаль — поведение из ЦРМ (много‑часто / умеренно / редко). Позиционирование и бренды берутся из листа «Компании из ЦРМ». Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок с ID клиента.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -561,6 +562,7 @@
 <table class="min-w-full text-sm">
 <thead class="bg-gray-50 border-b border-gray-200"><tr>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Компания</th>
+<th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">ID клиента</th>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Тип компании</th>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Позиционирование</th>
 <th class="px-3 py-2 text-left font-semibold text-gray-600 text-xs uppercase">Бренды</th>
@@ -668,6 +670,25 @@ function makeClientKey(d) {
     return 'nm:' + canonical + '#' + (d.id || Math.random());
   }
   return 'nm:' + canonical;
+}
+
+// ===== FALLBACK: определение сегмента на клиенте =====
+function determineSegmentClient(d) {
+  if (d.segment) return d.segment;
+  const companyType = (d.companyType || d.type || '').toLowerCase();
+  const position = (d.position || '').toLowerCase();
+  const name = (d.client || d.company || '').toLowerCase();
+  
+  if (companyType.includes('частный клиент') || companyType.includes('клиент (частник)')) return 'b2c';
+  if (position.includes('клиент (частник)') || position.includes('частный клиент')) return 'b2c';
+  if (companyType.includes('частн') && !companyType.includes('дизайнер') && !companyType.includes('архитект')) return 'b2c';
+  
+  const b2bMarkers = ['студия','studio','бюро','buro','архитект','architect','дизайн','design','interior','group','групп','проект','project','комплект','комплектатор','поставщик','vendor','девелоп','застройщик','салон','showroom','шоурум','магазин','shop','gallery','фабрик','factory','управляющ','management','представитель','representative','ооо','ип ','ip ','inc ','ltd ','llc ','b2b','horeca','отель','hotel','ресторан','restaurant','кафе','cafe','клуб','club','центр','center'];
+  if (b2bMarkers.some(m => name.includes(m))) return 'b2b';
+  if (companyType.includes('дизайнер') || companyType.includes('архитект') || companyType.includes('студия') || companyType.includes('бюро')) return 'b2b';
+  if (position.includes('дизайнер') || position.includes('архитект') || position.includes('рук') || position.includes('основател')) return 'b2b';
+  
+  return 'b2b';
 }
 
 function getChannelGroup(utmMedium, utmSource) {
@@ -817,7 +838,7 @@ deals.forEach(d => {
 const key = makeClientKey(d);
 const canonicalName = getCanonicalName(d.client || d.company || 'Без имени');
 if (!clients[key]) {
-clients[key] = { company: canonicalName, aliases: new Set(), positions: new Set(), clientTypes: new Set(), companyTypes: new Set(), brands: new Set(), jk: new Set(), areas: [], text: '', deals: [], roles: new Set() };
+clients[key] = { company: canonicalName, aliases: new Set(), positions: new Set(), clientTypes: new Set(), companyTypes: new Set(), brands: new Set(), jk: new Set(), areas: [], text: '', deals: [], roles: new Set(), contactId: d.contactId || '' };
 }
 const c = clients[key];
 c.aliases.add(d.client || d.company || 'Без имени');
@@ -833,6 +854,7 @@ extractBrands(fullText).forEach(b => c.brands.add(b));
 extractJK(fullText).forEach(jk => c.jk.add(jk));
 c.roles.add(extractClientRole(fullText));
 c.deals.push(d);
+if (!c.contactId && d.contactId) c.contactId = d.contactId;
 });
 return Object.values(clients).map(c => {
 const wonDeals = c.deals.filter(isWon);
@@ -929,7 +951,8 @@ const brandsHtml = c.brands.slice(0, 5).map(b => `<span class="chip-brand">${b}<
 const jkHtml = c.jk.slice(0, 3).map(jk => `<span class="chip-jk">${jk}</span>`).join('') || '<span class="text-gray-400">—</span>';
 const aliasNote = c.aliases.length > 1 ? `<div class="alias-note">+${c.aliases.length - 1} вариант(ов) написания</div>` : '';
 const positionText = c.positions.length ? c.positions.join(', ') : '—';
-tr.innerHTML = `<td class="px-3 py-3"><span class="expand-icon ${isExp?'open':''}">▶</span></td><td class="px-3 py-3 font-medium text-gray-900">${c.company}${aliasNote}</td><td class="px-3 py-3 text-gray-600 text-xs">${positionText}</td><td class="px-3 py-3"><span class="${typeClass}">${companyType}</span></td><td class="px-3 py-3 text-right">${c.deals.length}</td><td class="px-3 py-3 text-right text-green-700 font-semibold">${c.successDeals}</td><td class="px-3 py-3 text-right font-medium">${fmtMoneyShort(c.avgCheck)}</td><td class="px-3 py-3 text-right font-bold text-indigo-700">${fmtMoneyShort(c.ltv)}</td><td class="px-3 py-3 text-right text-gray-600">${c.maxArea ? c.maxArea + ' м²' : '—'}</td><td class="px-3 py-3">${brandsHtml}</td><td class="px-3 py-3">${jkHtml}</td>`;
+const contactIdBadge = c.contactId ? `<span class="client-id-badge">ID: ${c.contactId}</span>` : '';
+tr.innerHTML = `<td class="px-3 py-3"><span class="expand-icon ${isExp?'open':''}">▶</span></td><td class="px-3 py-3 font-medium text-gray-900">${c.company}${aliasNote}${contactIdBadge}</td><td class="px-3 py-3 text-gray-600 text-xs">${positionText}</td><td class="px-3 py-3"><span class="${typeClass}">${companyType}</span></td><td class="px-3 py-3 text-right">${c.deals.length}</td><td class="px-3 py-3 text-right text-green-700 font-semibold">${c.successDeals}</td><td class="px-3 py-3 text-right font-medium">${fmtMoneyShort(c.avgCheck)}</td><td class="px-3 py-3 text-right font-bold text-indigo-700">${fmtMoneyShort(c.ltv)}</td><td class="px-3 py-3 text-right text-gray-600">${c.maxArea ? c.maxArea + ' м²' : '—'}</td><td class="px-3 py-3">${brandsHtml}</td><td class="px-3 py-3">${jkHtml}</td>`;
 tr.onclick = (e) => {
 if (e.target.closest('a') || e.target.closest('button')) return;
 segCompanyOpen[c.company] = !segCompanyOpen[c.company];
@@ -990,13 +1013,13 @@ function fmtMoneyShort(n) { if (!n && n !== 0) return '0'; if (n >= 1000000) ret
 function exportSegToExcel() {
 const clients = segClientsCache.filter(c => c.segment === currentSegTab);
 if (!clients.length) { alert('Нет данных для экспорта'); return; }
-let csv = 'Компания;Варианты написания;Должности;Тип компании;Кол-во лидов;Успешных;Средний чек;LTV;Площадь;Бренды;ЖК;Сделки\n';
+let csv = 'Компания;ID клиента;Варианты написания;Должности;Тип компании;Кол-во лидов;Успешных;Средний чек;LTV;Площадь;Бренды;ЖК;Сделки\n';
 clients.forEach(c => {
 const dealsStr = c.deals.map(d => `#${d.id} ${d.dealName||''} ${d.amount||0}₽ [${baseStage(d)}]`).join(' | ');
 const aliasesStr = c.aliases.join(', ');
 const positionsStr = c.positions.join('; ');
 const companyTypesStr = c.companyTypes.join('; ');
-csv += [c.company, aliasesStr, positionsStr, companyTypesStr || 'Не указан', c.deals.length, c.successDeals, c.avgCheck, c.ltv, c.maxArea || '', c.brands.join(', '), c.jk.join(', '), dealsStr].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n';
+csv += [c.company, c.contactId || '', aliasesStr, positionsStr, companyTypesStr || 'Не указан', c.deals.length, c.successDeals, c.avgCheck, c.ltv, c.maxArea || '', c.brands.join(', '), c.jk.join(', '), dealsStr].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n';
 });
 const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
 const link = document.createElement('a');
@@ -1225,7 +1248,6 @@ if(abcGroups.length)abcData=abcData.filter(c=>abcGroups.includes(c.abc));
 const activeCount=years.length+months.length+types.length+stages.length+abcGroups.length+sources.length+sourceGroups.length+utmGroups.length;
 document.getElementById('filter-count').textContent=activeCount>0?`Активных фильтров: ${activeCount}`:'';
 resetExpandState();
-// Пересчёт матрицы сегментов с учётом фильтров
 SEG_DATA=buildSegmentsClient(filteredDeals);
 if(currentTab==='b2b'||currentTab==='b2c')renderAll();
 if(currentTab==='sources')renderSources();
@@ -2075,12 +2097,13 @@ function buildSegmentsClient(deals){
   const clients={};
   deals.forEach(d=>{
     const key = makeClientKey(d);
-    const seg = d.segment || 'b2b';
-    if(!clients[key]){clients[key]={company:getCanonicalName(getName(d)),deals:[],brand:'',_text:'',companyType:'',segment:seg,positioning:'',brandsField:''};}
+    const seg = determineSegmentClient(d);
+    if(!clients[key]){clients[key]={company:getCanonicalName(getName(d)),deals:[],brand:'',_text:'',companyType:'',segment:seg,positioning:'',brandsField:'',contactId:d.contactId||''};}
     const c=clients[key];c.deals.push(d);c._text+=' '+getText(d);
     if(d.companyType&&d.companyType!=='Не указан')c.companyType=d.companyType;
     if(!c.positioning&&d.positioning)c.positioning=d.positioning;
     if(!c.brandsField&&d.brandsField)c.brandsField=d.brandsField;
+    if(!c.contactId&&d.contactId)c.contactId=d.contactId;
   });
 
   const arr=[];
@@ -2132,7 +2155,8 @@ function buildSegmentsClient(deals){
         stage:d.stage||'',
         budget:getAmount(d),
         resp:d.resp||'—',
-        date:d.created||''
+        date:d.created||'',
+        contactId:d.contactId||c.contactId||''
       }));
 
     arr.push({
@@ -2144,6 +2168,7 @@ function buildSegmentsClient(deals){
       leads:totalDeals,successDeals:successDeals,conversion:conversion,
       ltv:ltv,avgCheck:avgCheck,recency:recency,
       segment:c.segment,
+      contactId:c.contactId||'',
       deals:dealsForExpand
     });
   });
@@ -2193,11 +2218,13 @@ function renderSegCellDetail(){
   list.forEach((a,idx)=>{
     const stClass=a.status==='рабочие'?'chip ok':'chip err';
     const isDealOpen=segOpenDeal===(a.company+'|'+idx);
+    const contactIdBadge=a.contactId?`<span class="client-id-badge">ID: ${a.contactId}</span>`:'';
     const dealsHtml=isDealOpen&&a.deals&&a.deals.length
-      ?a.deals.map(d=>{const dateStr=d.date?new Date(d.date).toLocaleDateString('ru-RU'):'—';return`<tr class="deal-row"><td colspan="4" class="px-3 py-1.5 pl-16 text-xs text-gray-600"><span class="font-mono text-indigo-700">#${d.id||'—'}</span> · ${d.name||'без названия'} · <span class="text-gray-500">[${d.stage||'—'}]</span> · <span class="font-semibold">${fmtMoney(d.budget)}</span> · <span class="text-gray-500">${d.resp||'—'}</span> · <span class="text-gray-400">${dateStr}</span></td><td colspan="8"></td></tr>`;}).join('')
+      ?a.deals.map(d=>{const dateStr=d.date?new Date(d.date).toLocaleDateString('ru-RU'):'—';return`<tr class="deal-row"><td colspan="5" class="px-3 py-1.5 pl-16 text-xs text-gray-600"><span class="font-mono text-indigo-700">#${d.id||'—'}</span> · ${d.name||'без названия'} · <span class="text-gray-500">[${d.stage||'—'}]</span> · <span class="font-semibold">${fmtMoney(d.budget)}</span> · <span class="text-gray-500">${d.resp||'—'}</span> · <span class="text-gray-400">${dateStr}</span></td><td colspan="8"></td></tr>`;}).join('')
       :'';
     html+=`<tr class="clickable border-b hover:bg-gray-50" onclick="toggleSegDeal('${a.company.replace(/'/g,"\\'")}','${idx}')">
-      <td class="px-3 py-2 font-medium text-gray-900"><span class="expand-icon ${isDealOpen?'open':''}">▶</span>${a.company}</td>
+      <td class="px-3 py-2 font-medium text-gray-900"><span class="expand-icon ${isDealOpen?'open':''}">▶</span>${a.company}${contactIdBadge}</td>
+      <td class="px-3 py-2 font-mono text-xs text-gray-500">${a.contactId||'—'}</td>
       <td class="px-3 py-2"><span class="chip">${a.companyType}</span></td>
       <td class="px-3 py-2 text-gray-600 text-xs">${a.positioning}</td>
       <td class="px-3 py-2 text-gray-600 text-xs">${a.brands}</td>
@@ -2211,15 +2238,15 @@ function renderSegCellDetail(){
       <td class="px-3 py-2">${a.top20?'<span class="chip a-group">топ‑20%</span>':'—'}</td>
     </tr>${dealsHtml}`;
   });
-  document.getElementById('seg-cell-body').innerHTML=html||'<tr><td colspan="12" class="px-4 py-6 text-center text-gray-400">Нет клиентов под фильтр</td></tr>';
+  document.getElementById('seg-cell-body').innerHTML=html||'<tr><td colspan="13" class="px-4 py-6 text-center text-gray-400">Нет клиентов под фильтр</td></tr>';
 }
 function exportSegCell(){
   if(!segOpenCell){alert('Выберите ячейку матрицы');return;}
   const[cn,rn]=segOpenCell.split('|');
   const cell=SEG_DATA.matrix[cn][rn];
   const list=cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));
-  let csv='Компания;Тип компании;Позиционирование;Бренды;Сделок;Успешных;Конверсия;LTV;Средний чек;Recency,дн;Статус;Топ20\n';
-  list.forEach(a=>{csv+=[a.company,a.companyType,a.positioning,a.brands,a.leads,a.successDeals,(a.conversion*100).toFixed(1)+'%',a.ltv,a.avgCheck,a.recency,a.status,a.top20?'да':'нет'].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')+'\n';});
+  let csv='Компания;ID клиента;Тип компании;Позиционирование;Бренды;Сделок;Успешных;Конверсия;LTV;Средний чек;Recency,дн;Статус;Топ20\n';
+  list.forEach(a=>{csv+=[a.company,a.contactId||'',a.companyType,a.positioning,a.brands,a.leads,a.successDeals,(a.conversion*100).toFixed(1)+'%',a.ltv,a.avgCheck,a.recency,a.status,a.top20?'да':'нет'].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')+'\n';});
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
   const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`Сегменты_${cn}_${rn}.csv`;link.click();
 }
