@@ -2129,6 +2129,7 @@ function fmtMoney(n){if(!n&&n!==0)return '0 ₽';return new Intl.NumberFormat('r
 function buildSegmentsClient(deals){
   if(!deals||!deals.length){return{matrix:{},cols:[],rows:[],total:0,dist:{},distRow:{},quantiles:{ltv:{p25:0,p50:0,p75:0},deals:{p25:0,p50:0,p75:0},recency:{p25:0,p50:0,p75:0}},statusCounts:{рабочие:0,потерянные:0}};}
   const now=Date.now();const DAY=86400000;
+  // ВАЖНО: все в нижнем регистре, т.к. сравнение идёт через toLowerCase()
   const WON_LOCAL=['оплачен полностью','обратная связь','успешно реализовано','заказ','заказ (предоплата) в работе'];
   const isStageWon=d=>{const st=String(d.stage||'').toLowerCase();return WON_LOCAL.some(s=>st.includes(s));};
   const isStageLost=d=>{const st=String(d.stage||'').toLowerCase();return st.indexOf('закрыто')!==-1&&st.indexOf('не реализовано')!==-1;};
@@ -2210,13 +2211,14 @@ function buildSegmentsClient(deals){
   return{matrix:matrix,cols:cols,rows:rows,total:total,dist:dist,distRow:distRow,quantiles:{ltv:{p25:q(sortedLtv,.25),p50:q(sortedLtv,.5),p75:q(sortedLtv,.75)},deals:{p25:q(sortedDeals,.25),p50:q(sortedDeals,.5),p75:q(sortedDeals,.75)},recency:{p25:q(sortedRecency,.25),p50:q(sortedRecency,.5),p75:q(sortedRecency,.75)}},statusCounts:{рабочие:arr.filter(a=>a.status==='рабочие').length,потерянные:arr.filter(a=>a.status==='потерянные').length}};
 }
 
-// ===== Основная функция: buildSegmentsFromStructured (с yearSpan по выбранным годам) =====
+// ===== Основная функция: buildSegmentsFromStructured =====
 function buildSegmentsFromStructured(structuredData, filteredDeals){
   if(!structuredData||!Object.keys(structuredData).length){
     return buildSegmentsClient(filteredDeals);
   }
   const now=Date.now();const DAY=86400000;
-  const WON_LOCAL=['оплачен полностью','обратная связь','Успешно реализовано','заказ','заказ (предоплата) в работе'];
+  // ВАЖНО: все в нижнем регистре, т.к. сравнение идёт через toLowerCase()
+  const WON_LOCAL=['оплачен полностью','обратная связь','успешно реализовано','заказ','заказ (предоплата) в работе'];
   const PREMIUM_LOCAL=['dedar','pierre frey','rubelli','villa nova','minotti','poltrona frau','visionnaire','b&b italia','elitis','carlucci','camengo','nobilis','sahco','de le cuona','harlequin','sanderson','philip jeffries','jannelli','cole&son','cole & son','versace','fendi','ralph lauren','osborne','zoffany','romo','jotex','casamance','voyage decoration','bradbury','christophe','david hicks','borastapeter','morris','carin casa','natecru','эльформа','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','lutèce','mis en demeure','leman','saumenne','tessitori','dstro','cristallo'];
   const MID_LOCAL=['kvadrat','chase erwin','h&s','glant','romo','sanderson','harlequin','de le cuona','zoffany','osborne','cole&son','cole & son','david hicks','joe oneill','marc fisher','anthony van lei','derylight','carin casa','natecru','lanificio','mantecco','lantea','pindar','twitchell','brinkman','lelieuvre','dstro','cristallo'];
   const isStageWon=d=>{const st=String(d.stage||'').toLowerCase();return WON_LOCAL.some(s=>st.includes(s));};
@@ -2269,7 +2271,7 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const totalBudget = wonDeals.reduce((sum, d) => sum + getAmount(d), 0);
     const avgCheck = wonCount > 0 ? Math.round(totalBudget / wonCount) : 0;
     
-    // Среднегодовые показатели (yearSpan одинаков для всех)
+    // Среднегодовые показатели (yearSpan = количество выбранных лет)
     const ltvPerYear = totalBudget / yearSpan;
     const ordersPerYear = wonCount / yearSpan;
     
@@ -2285,9 +2287,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
     // ===== ГОРИЗОНТАЛЬ: по среднегодовому LTV и среднему чеку =====
-    // Делюкс: LTV > 10 млн/год И средний чек >= 500 тыс
-    // Премиум: средний чек 100-500 тыс
-    // Эконом: средний чек < 100 тыс
     let col = 'эконом';
     if (avgCheck >= 500000 && ltvPerYear > 10000000) {
       col = 'делюкс';
@@ -2296,9 +2295,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     }
     
     // ===== ВЕРТИКАЛЬ: по среднегодовому количеству заказов =====
-    // Много-часто: > 5 заказов/год
-    // Умеренно: 3-5 заказов/год
-    // Редко: < 3 заказов/год
     let row = 'редко';
     if (ordersPerYear > 5) {
       row = 'много-часто';
