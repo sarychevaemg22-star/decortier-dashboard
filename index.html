@@ -570,7 +570,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал по среднегодовому LTV и среднему чеку: Делюкс = LTV >10 млн/год И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение: Много-часто = >5 заказов/год; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал по среднегодовому LTV и среднему чеку: Делюкс = LTV >10 млн/год И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение: Много-часто = >5 заказов/год; Умеренно = 3-5; Редко = <3. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -618,6 +618,7 @@
 </div>
 </div>
 <script>
+// ===== matchKey — ПЕРВАЯ ФУНКЦИЯ =====
 function matchKey(name) {
   if (!name) return '';
   return String(name).toLowerCase()
@@ -2145,28 +2146,6 @@ function buildSegmentsClient(deals){
     if(!c.positioning&&d.positioning)c.positioning=d.positioning;
     if(!c.brandsField&&d.brandsField)c.brandsField=d.brandsField;
   });
-  
-  // yearSpan по выбранным годам
-  const selectedYears = Array.from(msYear.getState()).map(v => parseInt(v));
-  const selectedMonths = Array.from(msMonth.getState()).map(v => parseInt(v.match(/\((\d+)\)/)?.[1] || v));
-  let yearSpan;
-  if (selectedYears.length > 0) {
-    yearSpan = selectedYears.length;
-    if (selectedMonths.length > 0) {
-      yearSpan = selectedYears.length * (selectedMonths.length / 12);
-      if (yearSpan < 0.083) yearSpan = 0.083;
-    }
-  } else {
-    const allDates = deals.map(d=>d.created).filter(Boolean);
-    if (allDates.length >= 2) {
-      const minDate = Math.min(...allDates);
-      const maxDate = Math.max(...allDates);
-      yearSpan = Math.max(1, (maxDate - minDate) / (365 * DAY));
-    } else {
-      yearSpan = 1;
-    }
-  }
-  
   const arr=[];
   Object.values(clients).forEach(c=>{
     const success=c.deals.filter(isStageWon);
@@ -2174,19 +2153,25 @@ function buildSegmentsClient(deals){
     const avgCheck=success.length?Math.round(ltv/success.length):0;
     const totalDeals=c.deals.length;const successDeals=success.length;
     const conversion=totalDeals?successDeals/totalDeals:0;
+    const createdDates = c.deals.map(d=>d.created).filter(Boolean);
+    let yearSpan = 1;
+    if (createdDates.length >= 2) {
+      const minDate = Math.min(...createdDates);
+      const maxDate = Math.max(...createdDates);
+      yearSpan = Math.max(1, (maxDate - minDate) / (365 * DAY));
+    }
     const ltvPerYear = ltv / yearSpan;
     const ordersPerYear = successDeals / yearSpan;
     let lastWon=0;c.deals.forEach(d=>{if(isStageWon(d)){const cr=getCreated(d);if(cr&&cr>lastWon)lastWon=cr;}});
     const recency=lastWon?Math.round((now-lastWon)/DAY):9999;
-    
+    // ГОРИЗОНТАЛЬ: по среднегодовому LTV и среднему чеку
     let col='эконом';
-    if (avgCheck >= 500000 && ltvPerYear > 10000000) col = 'делюкс';
+    if (ltvPerYear > 10000000 && avgCheck >= 500000) col = 'делюкс';
     else if (avgCheck >= 100000) col = 'премиум-бизнес';
-    
+    // ВЕРТИКАЛЬ: по среднегодовому количеству заказов
     let row='редко';
     if(ordersPerYear>5)row='много-часто';
     else if(ordersPerYear>=3)row='умеренно';
-    
     const openDeals=c.deals.filter(d=>!isStageWon(d)&&!isStageLost(d));
     let status='потерянные';if(openDeals.length>0||recency<=365)status='рабочие';
     const dealsForExpand=c.deals.sort((a,b)=>(getCreated(b)||0)-(getCreated(a)||0)).slice(0,100).map(d=>({id:d.id,name:d.dealName||'',stage:d.stage||'',budget:getAmount(d),resp:d.resp||'—',date:d.created||''}));
@@ -2210,7 +2195,7 @@ function buildSegmentsClient(deals){
   return{matrix:matrix,cols:cols,rows:rows,total:total,dist:dist,distRow:distRow,quantiles:{ltv:{p25:q(sortedLtv,.25),p50:q(sortedLtv,.5),p75:q(sortedLtv,.75)},deals:{p25:q(sortedDeals,.25),p50:q(sortedDeals,.5),p75:q(sortedDeals,.75)},recency:{p25:q(sortedRecency,.25),p50:q(sortedRecency,.5),p75:q(sortedRecency,.75)}},statusCounts:{рабочие:arr.filter(a=>a.status==='рабочие').length,потерянные:arr.filter(a=>a.status==='потерянные').length}};
 }
 
-// ===== Основная функция: buildSegmentsFromStructured (с yearSpan по выбранным годам) =====
+// ===== Основная функция: buildSegmentsFromStructured (с годовыми критериями) =====
 function buildSegmentsFromStructured(structuredData, filteredDeals){
   if(!structuredData||!Object.keys(structuredData).length){
     return buildSegmentsClient(filteredDeals);
@@ -2223,30 +2208,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
   const isStageLost=d=>{const st=String(d.stage||'').toLowerCase();return st.indexOf('закрыто')!==-1&&st.indexOf('не реализовано')!==-1;};
   const getAmount=d=>{if(typeof d.budget==='number')return d.budget;if(typeof d.amount==='number')return d.amount;return 0;};
   const getCreated=d=>{if(d.createdDate instanceof Date)return d.createdDate.getTime();if(typeof d.created==='number')return d.created;return null;};
-
-  // ===== yearSpan = количество выбранных лет в фильтре =====
-  const selectedYears = Array.from(msYear.getState()).map(v => parseInt(v));
-  const selectedMonths = Array.from(msMonth.getState()).map(v => parseInt(v.match(/\((\d+)\)/)?.[1] || v));
-  
-  let yearSpan;
-  if (selectedYears.length > 0) {
-    yearSpan = selectedYears.length;
-    if (selectedMonths.length > 0) {
-      yearSpan = selectedYears.length * (selectedMonths.length / 12);
-      if (yearSpan < 0.083) yearSpan = 0.083;
-    }
-  } else {
-    const allDates = filteredDeals.map(d => d.created).filter(Boolean);
-    if (allDates.length >= 2) {
-      const minDate = Math.min(...allDates);
-      const maxDate = Math.max(...allDates);
-      yearSpan = Math.max(1, (maxDate - minDate) / (365 * DAY));
-    } else {
-      yearSpan = 1;
-    }
-  }
-  
-  console.log('yearSpan =', yearSpan, '| selectedYears:', selectedYears, '| selectedMonths:', selectedMonths);
 
   const filteredDealIds = new Set((filteredDeals||[]).map(d => String(d.id)));
   const totalDealsInStructured = Object.values(structuredData).reduce((s,g)=>s+g.deals.length,0);
@@ -2269,7 +2230,16 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const totalBudget = wonDeals.reduce((sum, d) => sum + getAmount(d), 0);
     const avgCheck = wonCount > 0 ? Math.round(totalBudget / wonCount) : 0;
     
-    // Среднегодовые показатели (yearSpan одинаков для всех)
+    // Расчёт yearSpan (количество лет в истории клиента)
+    const createdDates = deals.map(d => d.created).filter(Boolean);
+    let yearSpan = 1;
+    if (createdDates.length >= 2) {
+      const minDate = Math.min(...createdDates);
+      const maxDate = Math.max(...createdDates);
+      yearSpan = Math.max(1, (maxDate - minDate) / (365 * DAY));
+    }
+    
+    // Среднегодовые показатели
     const ltvPerYear = totalBudget / yearSpan;
     const ordersPerYear = wonCount / yearSpan;
     
@@ -2286,9 +2256,10 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     
     // ===== ГОРИЗОНТАЛЬ: по среднегодовому LTV и среднему чеку =====
     // Делюкс: LTV > 10 млн/год И средний чек >= 500 тыс
-    // Премиум: средний чек 100-500 тыс
-    // Эконом: средний чек < 100 тыс
+    // Премиум: LTV <= 10 млн/год И средний чек 100-500 тыс
+    // Эконом: средний чек <= 100 тыс
     let col = 'эконом';
+    
     if (avgCheck >= 500000 && ltvPerYear > 10000000) {
       col = 'делюкс';
     } else if (avgCheck >= 100000) {
