@@ -570,7 +570,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал по среднегодовому LTV и среднему чеку: Делюкс = LTV >10 млн/год И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение: Много-часто = >5 заказов/год; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал: Делюкс = LTV/год >10 млн И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение: Много-часто = <b>>5 заказов за период</b>; Умеренно = <b>3-5 заказов</b>; Редко = <b><3 заказов</b>. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -2183,7 +2183,10 @@ function buildSegmentsClient(deals){
     const totalDeals=c.deals.length;const successDeals=success.length;
     const conversion=totalDeals?successDeals/totalDeals:0;
     const ltvPerYear = ltv / yearSpan;
-    const ordersPerYear = successDeals / yearSpan;
+    
+    // ВЕРТИКАЛЬ: АБСОЛЮТНОЕ количество заказов за период (не в год)
+    const totalOrders = successDeals;
+    
     let lastWon=0;c.deals.forEach(d=>{if(isStageWon(d)){const cr=getCreated(d);if(cr&&cr>lastWon)lastWon=cr;}});
     const recency=lastWon?Math.round((now-lastWon)/DAY):9999;
     
@@ -2191,9 +2194,10 @@ function buildSegmentsClient(deals){
     if (avgCheck >= 500000 && ltvPerYear > 10000000) col = 'делюкс';
     else if (avgCheck >= 100000) col = 'премиум-бизнес';
     
+    // ВЕРТИКАЛЬ по абсолютным порогам
     let row='редко';
-    if(ordersPerYear>5)row='много-часто';
-    else if(ordersPerYear>=3)row='умеренно';
+    if(totalOrders>5)row='много-часто';
+    else if(totalOrders>=3)row='умеренно';
     
     const openDeals=c.deals.filter(d=>!isStageWon(d)&&!isStageLost(d));
     let status='потерянные';if(openDeals.length>0||recency<=365)status='рабочие';
@@ -2285,8 +2289,11 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const totalBudget = wonDeals.reduce((sum, d) => sum + getAmount(d), 0);
     const avgCheck = wonCount > 0 ? Math.round(totalBudget / wonCount) : 0;
     
+    // ГОРИЗОНТАЛЬ: используем LTV/год для делюкс-порога
     const ltvPerYear = totalBudget / yearSpan;
-    const ordersPerYear = wonCount / yearSpan;
+    
+    // ВЕРТИКАЛЬ: АБСОЛЮТНОЕ количество заказов за период (не делим на yearSpan)
+    const totalOrders = wonCount;
     
     const lastWon = wonDeals.length > 0 ? Math.max(...wonDeals.map(d => getCreated(d) || 0).filter(v => v > 0)) : 0;
     const recency = lastWon > 0 ? Math.round((now - lastWon) / DAY) : 9999;
@@ -2299,6 +2306,7 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
+    // ===== ГОРИЗОНТАЛЬ =====
     let col = 'эконом';
     if (avgCheck >= 500000 && ltvPerYear > 10000000) {
       col = 'делюкс';
@@ -2306,10 +2314,11 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
       col = 'премиум-бизнес';
     }
     
+    // ===== ВЕРТИКАЛЬ: по АБСОЛЮТНОМУ количеству заказов за период =====
     let row = 'редко';
-    if (ordersPerYear > 5) {
+    if (totalOrders > 5) {
       row = 'много-часто';
-    } else if (ordersPerYear >= 3) {
+    } else if (totalOrders >= 3) {
       row = 'умеренно';
     }
     
