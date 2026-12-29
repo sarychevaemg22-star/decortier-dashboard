@@ -82,6 +82,9 @@
 .loyalty-partner { background: #dbeafe; color: #1e40af; }
 .loyalty-pro { background: #d1fae5; color: #065f46; }
 .loyalty-rare { background: #f3f4f6; color: #4b5563; }
+.prio-card { transition: all 0.15s; }
+.prio-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.prio-card.selected { box-shadow: 0 0 0 3px rgba(99,102,241,0.3); }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased">
@@ -122,6 +125,7 @@
 <button onclick="switchTab('products')" id="tab-products" class="px-6 py-2 rounded-md font-semibold transition-all tab-inactive">Товары и Услуги</button>
 <button onclick="switchTab('segmentation')" id="tab-segmentation" class="px-6 py-2 rounded-md font-semibold transition-all tab-inactive">Сегментация</button>
 <button onclick="switchTab('segments')" id="tab-segments" class="px-6 py-2 rounded-md font-semibold transition-all tab-inactive">Сегменты</button>
+<button onclick="switchTab('priority')" id="tab-priority" class="px-6 py-2 rounded-md font-semibold transition-all tab-inactive">Приоритет</button>
 </div>
 <div id="diag-block" class="hidden bg-white border border-indigo-200 rounded-xl p-6 mb-6 shadow-sm max-h-[70vh] overflow-y-auto">
 <h3 class="text-lg font-bold text-indigo-800 mb-3">Диагностика таблицы</h3>
@@ -574,7 +578,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал: <b>Делюкс = чек ≥1 млн</b> ИЛИ (LTV/год >5 млн И чек ≥500к); Премиум = чек 100к-1млн; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре (только для горизонтали). Клиенты с одинаковым именем И сегментом склеиваются. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал: <b>Делюкс = чек ≥1 млн</b> ИЛИ (чек ≥500к И LTV/год >5 млн); <b>Премиум = чек 100к-1млн</b>; <b>Эконом = чек ≤100к</b>. Вертикаль — поведение (абсолютно за период): <b>Много-часто = >5 заказов</b>; <b>Умеренно = 3-5</b>; <b>Редко = <3</b>. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клиенты с одинаковым именем и сегментом склеиваются. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -618,6 +622,96 @@
 </div>
 </div>
 </div>
+
+<!-- ==================== ВКЛАДКА ПРИОРИТЕТ ==================== -->
+<div id="tab-priority-content" class="hidden space-y-6">
+  <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+    <h2 class="text-lg font-bold text-gray-800 mb-1">Свод по приоритету компаний</h2>
+    <p class="text-xs text-gray-500 mb-4">Учитываются только компании с заполненным полем «Приоритет (компания)» в листе «Компании из ЦРМ». Клик по карточке — фильтр ниже.</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div id="prio-card-all" onclick="setPrioFilter('all')" class="prio-card cursor-pointer rounded-xl p-4 border-2 border-gray-200 hover:border-indigo-400 text-center bg-white">
+        <p class="text-xs text-gray-500">Всего компаний</p>
+        <p class="text-3xl font-bold text-gray-900" id="prio-total">0</p>
+        <p class="text-xs text-gray-400 mt-1">с заполненным приоритетом</p>
+      </div>
+      <div id="prio-card-A" onclick="setPrioFilter('A')" class="prio-card cursor-pointer rounded-xl p-4 border-2 border-gray-200 hover:border-red-400 text-center bg-white">
+        <p class="text-xs text-red-600 font-semibold">Приоритет A</p>
+        <p class="text-3xl font-bold text-red-700" id="prio-a">0</p>
+        <p class="text-xs text-gray-400 mt-1">компаний</p>
+      </div>
+      <div id="prio-card-B" onclick="setPrioFilter('B')" class="prio-card cursor-pointer rounded-xl p-4 border-2 border-gray-200 hover:border-amber-400 text-center bg-white">
+        <p class="text-xs text-amber-600 font-semibold">Приоритет B</p>
+        <p class="text-3xl font-bold text-amber-700" id="prio-b">0</p>
+        <p class="text-xs text-gray-400 mt-1">компаний</p>
+      </div>
+      <div id="prio-card-C" onclick="setPrioFilter('C')" class="prio-card cursor-pointer rounded-xl p-4 border-2 border-gray-200 hover:border-emerald-400 text-center bg-white">
+        <p class="text-xs text-emerald-600 font-semibold">Приоритет C</p>
+        <p class="text-3xl font-bold text-emerald-700" id="prio-c">0</p>
+        <p class="text-xs text-gray-400 mt-1">компаний</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+    <h2 class="text-lg font-bold text-gray-800 mb-4">Сравнение двух периодов <span class="text-sm font-normal text-gray-500">— фильтр: <b id="prio-current-label">Все (A+B+C)</b></span></h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div class="bg-indigo-50 p-4 rounded-lg">
+        <h3 class="font-semibold text-indigo-800 mb-2">Период 1 (базовый)</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs text-gray-500">Год</label><select id="prio-year1" class="w-full border border-gray-200 rounded p-1.5 text-sm" onchange="renderPriority()"></select></div>
+          <div><label class="text-xs text-gray-500">Месяц (опц.)</label><select id="prio-month1" class="w-full border border-gray-200 rounded p-1.5 text-sm" onchange="renderPriority()"><option value="">Все</option></select></div>
+        </div>
+      </div>
+      <div class="bg-green-50 p-4 rounded-lg">
+        <h3 class="font-semibold text-green-800 mb-2">Период 2 (сравниваемый)</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs text-gray-500">Год</label><select id="prio-year2" class="w-full border border-gray-200 rounded p-1.5 text-sm" onchange="renderPriority()"></select></div>
+          <div><label class="text-xs text-gray-500">Месяц (опц.)</label><select id="prio-month2" class="w-full border border-gray-200 rounded p-1.5 text-sm" onchange="renderPriority()"><option value="">Все</option></select></div>
+        </div>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-gray-50 border-b border-gray-200"><tr>
+          <th class="px-3 py-2 text-left font-semibold text-gray-600">Показатель</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Период 1</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Период 2</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Разница</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Разница %</th>
+        </tr></thead>
+        <tbody id="prio-funnel-body" class="divide-y divide-gray-100"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+    <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+      <h2 class="text-lg font-bold text-gray-800">Компании по приоритету — детализация</h2>
+      <button onclick="exportPrio()" class="export-btn">Выгрузить в Excel</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-gray-50 border-b border-gray-200"><tr>
+          <th class="px-3 py-2 text-left font-semibold text-gray-600">Компания</th>
+          <th class="px-3 py-2 text-left font-semibold text-gray-600">Приоритет</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Лиды П1</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Лиды П2</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Успешных П1</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Успешных П2</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Выручка П1</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Выручка П2</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Δ Выручка</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Ср. чек П1</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Ср. чек П2</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Конв. П1</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600">Конв. П2</th>
+        </tr></thead>
+        <tbody id="prio-table-body" class="divide-y divide-gray-100"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<!-- ==================== /ПРИОРИТЕТ ==================== -->
 
 </div>
 </div>
@@ -673,6 +767,8 @@ let currentSegTab = 'A';
 let segBcFilter = 'all';
 let segCompanyOpen = {};
 let segClientsCache = [];
+let prioFilter = 'all';
+let prioRowsCache = [];
 
 const SEG_INFO = {
 A: { title:'Сегмент А — «Звёзды» индустрии', desc:'Бюро и дизайнеры с LTV ≥ 5 млн и дополнительными критериями.', criteria:'LTV ≥ 15 млн ₽ ИЛИ (LTV ≥ 5 млн + площадь ≥ 500 м²) ИЛИ (LTV ≥ 5 млн + 2+ премиум-бренда) ИЛИ (LTV ≥ 5 млн + ЖК де-люкс).', icon:'🔴', color:'red', activeClass:'active-a', inactiveClass:'inactive-a' },
@@ -1124,11 +1220,13 @@ console.log('Сделок:', RAW_DEALS.length);
 console.log('B2B сделок:', RAW_DEALS.filter(d=>d.segment==='b2b').length);
 console.log('B2C сделок:', RAW_DEALS.filter(d=>d.segment==='b2c').length);
 console.log('Групп structuredData:', Object.keys(STRUCTURED_DATA).length);
+console.log('Групп с приоритетом:', Object.values(STRUCTURED_DATA).filter(g=>g.priority).length);
 initMultiselects();
 initCompareSelects();
 initSourcesSelects();
 initRegionsSelects();
 initProductsSelects();
+initPrioritySelects();
 document.getElementById('loading').classList.add('hidden');
 document.getElementById('content').classList.remove('hidden');
 applyFilters();
@@ -1236,9 +1334,189 @@ FILTERS.years.forEach(yr=>{y.innerHTML+=`<option value="${yr}">${yr}</option>`;}
 FILTERS.months.forEach(mo=>{m.innerHTML+=`<option value="${mo}">${MONTH_NAMES[mo-1]} (${mo})</option>`;});
 FILTERS.products.forEach(pr=>{p.innerHTML+=`<option value="${pr}">${pr}</option>`;});
 }
-function setCompareSegment(seg){compareSegment=seg;document.getElementById('cmp-seg-b2b').classList.toggle('active',seg==='b2b');document.getElementById('cmp-seg-b2c').classList.toggle('active',seg==='b2c');runCompare();}
-function toggleStatusFilter(status){statusFilters[status]=!statusFilters[status];document.getElementById('filter-'+status).classList.toggle('active',statusFilters[status]);runCompare();}
-function toggleLine(line){lineVisibility[line]=!lineVisibility[line];document.getElementById('line-'+line).classList.toggle('active',lineVisibility[line]);renderSourcesLineChart(lastSourceDeals);}
+
+// ===== ВКЛАДКА ПРИОРИТЕТ =====
+function initPrioritySelects(){
+  const y1=document.getElementById('prio-year1'),y2=document.getElementById('prio-year2');
+  const m1=document.getElementById('prio-month1'),m2=document.getElementById('prio-month2');
+  y1.innerHTML='<option value="">Все</option>';y2.innerHTML='<option value="">Все</option>';
+  (FILTERS.years||[]).forEach(y=>{y1.innerHTML+=`<option value="${y}">${y}</option>`;y2.innerHTML+=`<option value="${y}">${y}</option>`;});
+  m1.innerHTML='<option value="">Все</option>';m2.innerHTML='<option value="">Все</option>';
+  (FILTERS.months||[]).forEach(m=>{m1.innerHTML+=`<option value="${m}">${MONTH_NAMES[m-1]} (${m})</option>`;m2.innerHTML+=`<option value="${m}">${MONTH_NAMES[m-1]} (${m})</option>`;});
+}
+
+function setPrioFilter(v){
+  prioFilter=v;
+  ['all','A','B','C'].forEach(x=>{
+    const el=document.getElementById('prio-card-'+x);
+    if(el){
+      el.classList.toggle('selected', x===v);
+      el.classList.toggle('border-indigo-500', x===v);
+    }
+  });
+  document.getElementById('prio-current-label').textContent = v==='all' ? 'Все (A+B+C)' : 'Приоритет '+v;
+  renderPriority();
+}
+
+function getPrioGroups(){
+  return Object.values(STRUCTURED_DATA).filter(g=>['A','B','C'].includes(String(g.priority||'').toUpperCase()));
+}
+
+function prioMetrics(g, years, months){
+  const deals = g.deals.filter(d=>{
+    if(years.length && !years.includes(d.year)) return false;
+    if(months.length && !months.includes(d.month)) return false;
+    return true;
+  });
+  const won = deals.filter(isWon);
+  const lost = deals.filter(isLost);
+  const rev = won.reduce((s,d)=>s+(d.amount||0),0);
+  const budgetAll = deals.reduce((s,d)=>s+(d.amount||0),0);
+  const budgetLost = lost.reduce((s,d)=>s+(d.amount||0),0);
+  return {
+    leads: deals.length,
+    won: won.length,
+    lost: lost.length,
+    rev: rev,
+    avgCheck: won.length ? rev/won.length : 0,
+    conv: deals.length ? (won.length/deals.length*100) : 0,
+    avgBudgetAll: deals.length ? budgetAll/deals.length : 0,
+    avgBudgetLost: lost.length ? budgetLost/lost.length : 0
+  };
+}
+
+function renderPriority(){
+  if(!document.getElementById('tab-priority-content')) return;
+  if(!document.getElementById('prio-year1').options.length) initPrioritySelects();
+  const groups = getPrioGroups();
+
+  const gYears = Array.from(msYear.getState()).map(v=>parseInt(v));
+  const gMonths = Array.from(msMonth.getState()).map(v=>parseInt((v.match(/\((\d+)\)/)||[])[1]||v));
+  const active = groups.filter(g=>g.deals.some(d=>(!gYears.length||gYears.includes(d.year))&&(!gMonths.length||gMonths.includes(d.month))));
+  const cnt = {all:active.length, A:0, B:0, C:0};
+  active.forEach(g=>{const p=String(g.priority||'').toUpperCase(); if(cnt[p]!==undefined) cnt[p]++;});
+  document.getElementById('prio-total').textContent = cnt.all;
+  document.getElementById('prio-a').textContent = cnt.A;
+  document.getElementById('prio-b').textContent = cnt.B;
+  document.getElementById('prio-c').textContent = cnt.C;
+
+  const sel = prioFilter==='all' ? active : active.filter(g=>String(g.priority||'').toUpperCase()===prioFilter);
+
+  const y1=parseInt(document.getElementById('prio-year1').value)||0;
+  const m1=parseInt(document.getElementById('prio-month1').value)||0;
+  const y2=parseInt(document.getElementById('prio-year2').value)||0;
+  const m2=parseInt(document.getElementById('prio-month2').value)||0;
+  const Y1=y1?[y1]:[], M1=m1?[m1]:[];
+  const Y2=y2?[y2]:[], M2=m2?[m2]:[];
+
+  const agg = {companies1:0, companies2:0, leads1:0, leads2:0, won1:0, won2:0, rev1:0, rev2:0, lost1:0, lost2:0, bud1:0, bud2:0, budLost1:0, budLost2:0};
+  const rows = [];
+  sel.forEach(g=>{
+    const p1 = prioMetrics(g, Y1, M1);
+    const p2 = prioMetrics(g, Y2, M2);
+    if(p1.leads>0) agg.companies1++;
+    if(p2.leads>0) agg.companies2++;
+    agg.leads1+=p1.leads; agg.leads2+=p2.leads;
+    agg.won1+=p1.won; agg.won2+=p2.won;
+    agg.rev1+=p1.rev; agg.rev2+=p2.rev;
+    agg.lost1+=p1.lost; agg.lost2+=p2.lost;
+    agg.bud1+=p1.avgBudgetAll*p1.leads; agg.bud2+=p2.avgBudgetAll*p2.leads;
+    agg.budLost1+=p1.avgBudgetLost*p1.lost; agg.budLost2+=p2.avgBudgetLost*p2.lost;
+    if(p1.leads>0 || p2.leads>0){
+      rows.push({name:g.name, priority:String(g.priority||'').toUpperCase(), p1, p2});
+    }
+  });
+  rows.sort((a,b)=>(b.p2.rev+b.p1.rev)-(a.p2.rev+a.p1.rev));
+  prioRowsCache = rows;
+
+  const conv1 = agg.leads1 ? agg.won1/agg.leads1*100 : 0;
+  const conv2 = agg.leads2 ? agg.won2/agg.leads2*100 : 0;
+  const ac1 = agg.won1 ? agg.rev1/agg.won1 : 0;
+  const ac2 = agg.won2 ? agg.rev2/agg.won2 : 0;
+  const ab1 = agg.leads1 ? agg.bud1/agg.leads1 : 0;
+  const ab2 = agg.leads2 ? agg.bud2/agg.leads2 : 0;
+  const abl1 = agg.lost1 ? agg.budLost1/agg.lost1 : 0;
+  const abl2 = agg.lost2 ? agg.budLost2/agg.lost2 : 0;
+
+  const metrics = [
+    {label:'Компаний с активностью', v1:agg.companies1, v2:agg.companies2, fmt:v=>v.toLocaleString('ru-RU'), isCount:true},
+    {label:'Всего лидов', v1:agg.leads1, v2:agg.leads2, fmt:v=>v.toLocaleString('ru-RU'), isCount:true},
+    {label:'Всего успешных сделок', v1:agg.won1, v2:agg.won2, fmt:v=>v.toLocaleString('ru-RU'), isCount:true},
+    {label:'Выручка успешных', v1:agg.rev1, v2:agg.rev2, fmt:v=>fmtMoney(v)},
+    {label:'Средний чек (по успешным)', v1:ac1, v2:ac2, fmt:v=>fmtMoney(v)},
+    {label:'Конверсия', v1:conv1, v2:conv2, fmt:v=>v.toFixed(1)+'%', isPercent:true},
+    {label:'Средний бюджет (по всем лидам)', v1:ab1, v2:ab2, fmt:v=>fmtMoney(v)},
+    {label:'Средний бюджет по неуспешным', v1:abl1, v2:abl2, fmt:v=>fmtMoney(v)}
+  ];
+  const tbody=document.getElementById('prio-funnel-body');
+  tbody.innerHTML='';
+  metrics.forEach(r=>{
+    const d=r.v2-r.v1;
+    let diffStr, pctStr, cls;
+    if(r.isPercent){
+      diffStr=(d>0?'+':'')+d.toFixed(1)+' п.п.';
+      pctStr=r.v1>0?((d/r.v1)*100).toFixed(1)+'%':'—';
+      if(r.v1>0) pctStr=(parseFloat(pctStr)>0?'+':'')+pctStr;
+    } else {
+      diffStr=(d<0?'−':'+')+r.fmt(Math.abs(d));
+      pctStr=r.v1>0?((d/r.v1)*100).toFixed(1)+'%':'—';
+      if(r.v1>0) pctStr=(d>0?'+':'')+pctStr;
+    }
+    cls=d>0?'comp-up':d<0?'comp-down':'comp-same';
+    tbody.innerHTML+=`<tr class="border-b hover:bg-gray-50"><td class="px-3 py-2 font-medium text-gray-700">${r.label}</td><td class="px-3 py-2 text-right font-semibold text-indigo-700">${r.fmt(r.v1)}</td><td class="px-3 py-2 text-right font-semibold text-green-700">${r.fmt(r.v2)}</td><td class="px-3 py-2 text-right font-bold ${cls}">${diffStr}</td><td class="px-3 py-2 text-right font-bold ${cls}">${pctStr}</td></tr>`;
+  });
+
+  const tb=document.getElementById('prio-table-body');
+  tb.innerHTML='';
+  const prioChip = p => p==='A'?'chip err':p==='B'?'chip warn':p==='C'?'chip ok':'chip';
+  rows.forEach(r=>{
+    const dRev=r.p2.rev-r.p1.rev;
+    const cls=dRev>0?'comp-up':dRev<0?'comp-down':'comp-same';
+    tb.innerHTML+=`<tr class="border-b hover:bg-gray-50">
+      <td class="px-3 py-2 font-medium text-gray-900">${r.name}</td>
+      <td class="px-3 py-2"><span class="${prioChip(r.priority)}">${r.priority}</span></td>
+      <td class="px-3 py-2 text-right">${r.p1.leads}</td>
+      <td class="px-3 py-2 text-right">${r.p2.leads}</td>
+      <td class="px-3 py-2 text-right text-green-700">${r.p1.won}</td>
+      <td class="px-3 py-2 text-right text-green-700">${r.p2.won}</td>
+      <td class="px-3 py-2 text-right">${fmtMoney(r.p1.rev)}</td>
+      <td class="px-3 py-2 text-right">${fmtMoney(r.p2.rev)}</td>
+      <td class="px-3 py-2 text-right font-bold ${cls}">${(dRev<0?'−':'+')+fmtMoney(Math.abs(dRev))}</td>
+      <td class="px-3 py-2 text-right">${fmtMoney(r.p1.avgCheck)}</td>
+      <td class="px-3 py-2 text-right">${fmtMoney(r.p2.avgCheck)}</td>
+      <td class="px-3 py-2 text-right">${r.p1.conv.toFixed(1)}%</td>
+      <td class="px-3 py-2 text-right">${r.p2.conv.toFixed(1)}%</td>
+    </tr>`;
+  });
+  const dTot=agg.rev2-agg.rev1;
+  const clsTot=dTot>0?'comp-up':dTot<0?'comp-down':'comp-same';
+  tb.innerHTML+=`<tr class="total-row border-t-2 border-gray-300">
+    <td class="px-3 py-2 text-gray-700">ИТОГО (${rows.length} комп.)</td>
+    <td class="px-3 py-2"></td>
+    <td class="px-3 py-2 text-right">${agg.leads1}</td>
+    <td class="px-3 py-2 text-right">${agg.leads2}</td>
+    <td class="px-3 py-2 text-right text-green-700">${agg.won1}</td>
+    <td class="px-3 py-2 text-right text-green-700">${agg.won2}</td>
+    <td class="px-3 py-2 text-right">${fmtMoney(agg.rev1)}</td>
+    <td class="px-3 py-2 text-right">${fmtMoney(agg.rev2)}</td>
+    <td class="px-3 py-2 text-right font-bold ${clsTot}">${(dTot<0?'−':'+')+fmtMoney(Math.abs(dTot))}</td>
+    <td class="px-3 py-2 text-right">${fmtMoney(ac1)}</td>
+    <td class="px-3 py-2 text-right">${fmtMoney(ac2)}</td>
+    <td class="px-3 py-2 text-right">${conv1.toFixed(1)}%</td>
+    <td class="px-3 py-2 text-right">${conv2.toFixed(1)}%</td>
+  </tr>`;
+  if(!rows.length) tb.innerHTML='<tr><td colspan="13" class="px-4 py-8 text-center text-gray-400">Нет компаний с приоритетом в выбранном периоде</td></tr>';
+}
+
+function exportPrio(){
+  if(!prioRowsCache.length){alert('Нет данных');return;}
+  let csv='Компания;Приоритет;Лиды П1;Лиды П2;Успешные П1;Успешные П2;Выручка П1;Выручка П2;Δ Выручка;Ср чек П1;Ср чек П2;Конв П1 %;Конв П2 %\n';
+  prioRowsCache.forEach(r=>{
+    csv+=[r.name,r.priority,r.p1.leads,r.p2.leads,r.p1.won,r.p2.won,r.p1.rev,r.p2.rev,r.p2.rev-r.p1.rev,Math.round(r.p1.avgCheck),Math.round(r.p2.avgCheck),r.p1.conv.toFixed(1),r.p2.conv.toFixed(1)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')+'\n';
+  });
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='Приоритет_сравнение.csv';link.click();
+}
 
 function applyFilters(){
 const years=Array.from(msYear.getState()).map(v=>parseInt(v));
@@ -1308,6 +1586,7 @@ if(currentTab==='regions')renderRegions();
 if(currentTab==='products')renderProducts();
 if(currentTab==='segmentation')renderSegmentation();
 if(currentTab==='segments')renderSegments();
+if(currentTab==='priority')renderPriority();
 }
 
 function renderAll(){renderSummary();renderPeriodStats();renderMetrics();renderFunnel();renderABCTable();renderInWork();renderBudgetCorridors();renderClosed();}
@@ -2100,6 +2379,7 @@ document.getElementById('tab-regions').className=tab==='regions'?a:i;
 document.getElementById('tab-products').className=tab==='products'?a:i;
 document.getElementById('tab-segmentation').className=tab==='segmentation'?a:i;
 document.getElementById('tab-segments').className=tab==='segments'?a:i;
+document.getElementById('tab-priority').className=tab==='priority'?a:i;
 document.getElementById('tabs-b2b-b2c').classList.toggle('hidden',tab!=='b2b'&&tab!=='b2c');
 document.getElementById('tab-compare-content').classList.toggle('hidden',tab!=='compare');
 document.getElementById('tab-sources-content').classList.toggle('hidden',tab!=='sources');
@@ -2107,12 +2387,14 @@ document.getElementById('tab-regions-content').classList.toggle('hidden',tab!=='
 document.getElementById('tab-products-content').classList.toggle('hidden',tab!=='products');
 document.getElementById('tab-segmentation-content').classList.toggle('hidden',tab!=='segmentation');
 document.getElementById('tab-segments-content').classList.toggle('hidden',tab!=='segments');
+document.getElementById('tab-priority-content').classList.toggle('hidden',tab!=='priority');
 if(tab==='compare')runCompare();
 else if(tab==='sources')renderSources();
 else if(tab==='regions')renderRegions();
 else if(tab==='products')renderProducts();
 else if(tab==='segmentation')renderSegmentation();
 else if(tab==='segments')renderSegments();
+else if(tab==='priority')renderPriority();
 else applyFilters();
 }
 function toggleDiag(){const block=document.getElementById('diag-block');block.classList.toggle('hidden');if(!block.classList.contains('hidden')){document.getElementById('diag-content').innerHTML='<p class="text-gray-500">Анализирую...</p>';
@@ -2181,7 +2463,6 @@ function buildSegmentsClient(deals){
   }
   if (!yearSpan || isNaN(yearSpan) || yearSpan <= 0) yearSpan = 1;
   
-  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey + сегмент =====
   const mergedC = {};
   Object.values(clients).forEach(c=>{
     const cn = matchKey(c.company);
@@ -2211,7 +2492,6 @@ function buildSegmentsClient(deals){
     let lastWon=0;c.deals.forEach(d=>{if(isStageWon(d)){const cr=getCreated(d);if(cr&&cr>lastWon)lastWon=cr;}});
     const recency=lastWon?Math.round((now-lastWon)/DAY):9999;
     
-    // ГОРИЗОНТАЛЬ: чек ≥1 млн → Делюкс (первый приоритет)
     let col='эконом';
     if (avgCheck >= 1000000) col = 'делюкс';
     else if (avgCheck >= 500000 && ltvPerYear > 5000000) col = 'делюкс';
@@ -2294,21 +2574,21 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
   const totalDealsInStructured = Object.values(structuredData).reduce((s,g)=>s+g.deals.length,0);
   const hasFilter = filteredDealIds.size > 0 && filteredDealIds.size < totalDealsInStructured;
 
-  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey + сегмент (B2B/B2C) =====
+  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey + сегмент =====
   const mergedByName = {};
   Object.values(structuredData).forEach(g=>{
     const cn = matchKey(g.name);
     const segKey = g.segment || 'unknown';
     const key = cn ? cn + '|' + segKey : 'raw|' + Object.keys(mergedByName).length;
-    
     if(!mergedByName[key]){
-      mergedByName[key]={name:g.name,type:'',positioning:'',brands:'',isB2B:false,segment:g.segment,clients:{},deals:[]};
+      mergedByName[key]={name:g.name,type:'',positioning:'',brands:'',priority:g.priority||'',isB2B:false,segment:g.segment,clients:{},deals:[]};
     }
     const m=mergedByName[key];
     if(g.isB2B){ m.isB2B=true; m.segment='b2b'; }
     if(!m.type || m.type==='Не указан' || m.type==='Частный клиент') m.type=g.type||m.type;
     if(!m.positioning) m.positioning=g.positioning||'';
     if(!m.brands) m.brands=g.brands||'';
+    if(!m.priority) m.priority=g.priority||'';
     Object.assign(m.clients,g.clients);
     m.deals=m.deals.concat(g.deals);
   });
@@ -2344,7 +2624,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
-    // ===== ГОРИЗОНТАЛЬ: чек ≥1 млн → Делюкс (первый приоритет) =====
     let col = 'эконом';
     if (avgCheck >= 1000000) {
       col = 'делюкс';
@@ -2354,7 +2633,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
       col = 'премиум-бизнес';
     }
     
-    // ===== ВЕРТИКАЛЬ: по АБСОЛЮТНОМУ количеству заказов за период =====
     let row = 'редко';
     if (totalOrders > 5) {
       row = 'много-часто';
@@ -2379,27 +2657,11 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
         contactId: d.contactId || ''
       }));
     
-    // Отладка для Пинчевской
-    if (group.name.toLowerCase().includes('пинчевск') || group.name.toLowerCase().includes('екатерина')) {
-      console.log('=== ПИНЧЕВСКАЯ ===', {
-        name: group.name,
-        segment: group.segment,
-        isB2B: group.isB2B,
-        isB2C: group.isB2C,
-        avgCheck: avgCheck,
-        ltvPerYear: ltvPerYear,
-        totalBudget: totalBudget,
-        wonCount: wonCount,
-        totalDeals: totalDeals,
-        col: col,
-        row: row
-      });
-    }
-    
     arr.push({
       company: group.name,
       companyType: group.type || 'Не указан',
       positioning: group.positioning || '—',
+      priority: group.priority || '',
       brands: premiumBrandHits > 0 ? PREMIUM_LOCAL.filter(b => fullText.includes(b)).slice(0, 6).join(', ') :
               midBrandHits > 0 ? MID_LOCAL.filter(b => fullText.includes(b)).slice(0, 6).join(', ') : '—',
       col: col,
