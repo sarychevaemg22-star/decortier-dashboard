@@ -542,6 +542,10 @@
 <button onclick="setSegClass('all')" id="segcl-all" class="filter-btn active">Все</button>
 <button onclick="setSegClass('b2b')" id="segcl-b2b" class="filter-btn">B2B</button>
 <button onclick="setSegClass('b2c')" id="segcl-b2c" class="filter-btn">B2C</button>
+<label class="flex items-center gap-2 ml-4 text-sm text-gray-700 cursor-pointer select-none">
+<input type="checkbox" id="seg-hide-zero" onchange="toggleHideZero()" class="w-4 h-4 accent-indigo-600">
+<span>Убрать нулевые заказы (LTV = 0)</span>
+</label>
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-3">🏆 Статусы лояльности (по ТЗ программы)</h3>
@@ -570,7 +574,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал: Делюкс = LTV/год >10 млн И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение: Много-часто = <b>>5 заказов за период</b>; Умеренно = <b>3-5 заказов</b>; Редко = <b><3 заказов</b>. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал: Делюкс = LTV/год >10 млн И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -662,6 +666,7 @@ let adOpen={};
 let regionMoscowChart=null, regionTopChart=null;
 let productsRevenueChart=null, productsCountChart=null;
 let SEG_DATA=null, segStatusFilter='all', segClassFilter='all', segOpenCell=null, segOpenDeal=null;
+let segHideZero = false;
 let segSortKey = 'ltv';
 let segSortDir = -1;
 let currentSegTab = 'A';
@@ -677,6 +682,7 @@ C: { title:'Сегмент С — Начинающие / B2C', desc:'Частн�
 
 function setSegStatus(v){segStatusFilter=v;['all','рабочие','потерянные'].forEach(x=>{const el=document.getElementById('segst-'+x);if(el)el.classList.toggle('active',x===v);});renderSegments();}
 function setSegClass(v){segClassFilter=v;['all','b2b','b2c'].forEach(x=>{const el=document.getElementById('segcl-'+x);if(el)el.classList.toggle('active',x===v);});renderSegments();}
+function toggleHideZero(){segHideZero=document.getElementById('seg-hide-zero').checked;renderSegments();}
 function toggleSegCell(key){segOpenCell=segOpenCell===key?null:key;segOpenDeal=null;renderSegments();}
 function toggleSegDeal(company,idx){const key=company+'|'+idx;segOpenDeal=segOpenDeal===key?null:key;renderSegCellDetail();}
 function sortSegTable(key) {
@@ -2183,10 +2189,7 @@ function buildSegmentsClient(deals){
     const totalDeals=c.deals.length;const successDeals=success.length;
     const conversion=totalDeals?successDeals/totalDeals:0;
     const ltvPerYear = ltv / yearSpan;
-    
-    // ВЕРТИКАЛЬ: АБСОЛЮТНОЕ количество заказов за период (не в год)
     const totalOrders = successDeals;
-    
     let lastWon=0;c.deals.forEach(d=>{if(isStageWon(d)){const cr=getCreated(d);if(cr&&cr>lastWon)lastWon=cr;}});
     const recency=lastWon?Math.round((now-lastWon)/DAY):9999;
     
@@ -2194,7 +2197,6 @@ function buildSegmentsClient(deals){
     if (avgCheck >= 500000 && ltvPerYear > 10000000) col = 'делюкс';
     else if (avgCheck >= 100000) col = 'премиум-бизнес';
     
-    // ВЕРТИКАЛЬ по абсолютным порогам
     let row='редко';
     if(totalOrders>5)row='много-часто';
     else if(totalOrders>=3)row='умеренно';
@@ -2289,10 +2291,7 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const totalBudget = wonDeals.reduce((sum, d) => sum + getAmount(d), 0);
     const avgCheck = wonCount > 0 ? Math.round(totalBudget / wonCount) : 0;
     
-    // ГОРИЗОНТАЛЬ: используем LTV/год для делюкс-порога
     const ltvPerYear = totalBudget / yearSpan;
-    
-    // ВЕРТИКАЛЬ: АБСОЛЮТНОЕ количество заказов за период (не делим на yearSpan)
     const totalOrders = wonCount;
     
     const lastWon = wonDeals.length > 0 ? Math.max(...wonDeals.map(d => getCreated(d) || 0).filter(v => v > 0)) : 0;
@@ -2306,7 +2305,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
-    // ===== ГОРИЗОНТАЛЬ =====
     let col = 'эконом';
     if (avgCheck >= 500000 && ltvPerYear > 10000000) {
       col = 'делюкс';
@@ -2314,7 +2312,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
       col = 'премиум-бизнес';
     }
     
-    // ===== ВЕРТИКАЛЬ: по АБСОЛЮТНОМУ количеству заказов за период =====
     let row = 'редко';
     if (totalOrders > 5) {
       row = 'много-часто';
@@ -2438,7 +2435,12 @@ function renderSegments(){
   const M=SEG_DATA.matrix,cols=SEG_DATA.cols,rows=SEG_DATA.rows,q=SEG_DATA.quantiles;
   document.getElementById('seg-calib').innerHTML=`Всего клиентов: ${SEG_DATA.total} (рабочие ${SEG_DATA.statusCounts.рабочие} / потерянные ${SEG_DATA.statusCounts.потерянные})`;
   let html='<thead><tr><th class="px-3 py-2 text-left text-xs font-semibold text-gray-500"></th>'+cols.map(c=>`<th class="px-3 py-2 text-center text-xs font-bold text-gray-700 uppercase">${c}</th>`).join('')+'</tr></thead><tbody>';
-  rows.forEach(rn=>{html+=`<tr><td class="px-3 py-2 text-xs font-bold text-gray-700 uppercase">${rn}</td>`;cols.forEach(cn=>{const cell=M[cn][rn];const filtered=cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));const key=cn+'|'+rn;const isOpen=segOpenCell===key;html+=`<td class="px-2 py-2 align-top"><div class="seg-matrix-cell rounded-lg p-3 border ${isOpen?'border-indigo-400 bg-indigo-50':'border-gray-200 hover:bg-gray-50'}" onclick="toggleSegCell('${key}')"><div class="text-2xl font-bold text-gray-900">${filtered.length}</div><div class="text-xs text-gray-500">LTV ${fmtMoneyShort(cell.ltv)}</div><div class="text-xs text-gray-500">чек ${fmtMoneyShort(cell.avgCheck)} · conv ${(cell.conv*100).toFixed(1)}%</div><div class="text-xs text-emerald-700 font-semibold">топ‑20%: ${cell.top20}</div></div></td>`;});html+='</tr>';});html+='</tbody>';
+  rows.forEach(rn=>{html+=`<tr><td class="px-3 py-2 text-xs font-bold text-gray-700 uppercase">${rn}</td>`;cols.forEach(cn=>{const cell=M[cn][rn];const filtered=cell.clients.filter(a=>{
+    const statusOk = segStatusFilter==='all'||a.status===segStatusFilter;
+    const segOk = segClassFilter==='all'||a.segment===segClassFilter;
+    const ltvOk = !segHideZero || a.ltv > 0;
+    return statusOk && segOk && ltvOk;
+  });const key=cn+'|'+rn;const isOpen=segOpenCell===key;html+=`<td class="px-2 py-2 align-top"><div class="seg-matrix-cell rounded-lg p-3 border ${isOpen?'border-indigo-400 bg-indigo-50':'border-gray-200 hover:bg-gray-50'}" onclick="toggleSegCell('${key}')"><div class="text-2xl font-bold text-gray-900">${filtered.length}</div><div class="text-xs text-gray-500">LTV ${fmtMoneyShort(cell.ltv)}</div><div class="text-xs text-gray-500">чек ${fmtMoneyShort(cell.avgCheck)} · conv ${(cell.conv*100).toFixed(1)}%</div><div class="text-xs text-emerald-700 font-semibold">топ‑20%: ${cell.top20}</div></div></td>`;});html+='</tr>';});html+='</tbody>';
   document.getElementById('seg-matrix-table').innerHTML=html;
   const bar=(label,pct,target)=>`<div class="stat-row"><span class="label">${label}</span><span class="value">${(pct*100).toFixed(1)}%</span></div>`;
   document.getElementById('seg-dist-col').innerHTML=cols.map(c=>bar(c,SEG_DATA.dist[c],'')).join('');
@@ -2454,7 +2456,12 @@ function updateLoyaltyStats(){
   ['делюкс','премиум-бизнес','эконом'].forEach(cn=>{
     ['много-часто','умеренно','редко'].forEach(rn=>{
       const cell = M[cn][rn];
-      const filtered = cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));
+      const filtered = cell.clients.filter(a=>{
+        const statusOk = segStatusFilter==='all'||a.status===segStatusFilter;
+        const segOk = segClassFilter==='all'||a.segment===segClassFilter;
+        const ltvOk = !segHideZero || a.ltv > 0;
+        return statusOk && segOk && ltvOk;
+      });
       const loyalty = getLoyaltyStatus(cn, rn, 'рабочие');
       if (loyalty.name === 'Золотой Клуб') gold += filtered.length;
       else if (loyalty.name === 'Партнерский совет') partner += filtered.length;
@@ -2476,7 +2483,12 @@ function renderSegCellDetail(){
   box.classList.remove('hidden');
   const[cn,rn]=segOpenCell.split('|');
   const cell=SEG_DATA.matrix[cn][rn];
-  const list=cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));
+  const list=cell.clients.filter(a=>{
+    const statusOk = segStatusFilter==='all'||a.status===segStatusFilter;
+    const segOk = segClassFilter==='all'||a.segment===segClassFilter;
+    const ltvOk = !segHideZero || a.ltv > 0;
+    return statusOk && segOk && ltvOk;
+  });
   document.getElementById('seg-cell-title').textContent=`📋 ${cn} × ${rn} — ${list.length} клиентов`;
   let html='';
   list.forEach((a,idx)=>{
@@ -2511,7 +2523,12 @@ function exportSegCell(){
   if(!segOpenCell){alert('Выберите ячейку матрицы');return;}
   const[cn,rn]=segOpenCell.split('|');
   const cell=SEG_DATA.matrix[cn][rn];
-  const list=cell.clients.filter(a=>(segStatusFilter==='all'||a.status===segStatusFilter)&&(segClassFilter==='all'||a.segment===segClassFilter));
+  const list=cell.clients.filter(a=>{
+    const statusOk = segStatusFilter==='all'||a.status===segStatusFilter;
+    const segOk = segClassFilter==='all'||a.segment===segClassFilter;
+    const ltvOk = !segHideZero || a.ltv > 0;
+    return statusOk && segOk && ltvOk;
+  });
   let csv='Компания;ID клиента;Статус лояльности;Тип компании;Позиционирование;Бренды;Сделок;Успешных;Конверсия;LTV;Средний чек;Recency,дн;Статус;Топ20\n';
   list.forEach(a=>{
     const loyalty = getLoyaltyStatus(a.col, a.row, a.status);
