@@ -574,7 +574,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал: <b>Делюкс = чек ≥1 млн</b> ИЛИ (LTV/год >5 млн И чек ≥500к); Премиум = чек 100к-1млн; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клиенты с одинаковым именем склеиваются. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал: <b>Делюкс = чек ≥1 млн</b> ИЛИ (LTV/год >5 млн И чек ≥500к); Премиум = чек 100к-1млн; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре (только для горизонтали). Клиенты с одинаковым именем И сегментом склеиваются. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -2181,19 +2181,17 @@ function buildSegmentsClient(deals){
   }
   if (!yearSpan || isNaN(yearSpan) || yearSpan <= 0) yearSpan = 1;
   
-  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey =====
+  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey + сегмент =====
   const mergedC = {};
   Object.values(clients).forEach(c=>{
     const cn = matchKey(c.company);
-    if(!cn){
-      mergedC['raw'+Object.keys(mergedC).length]=c;
+    const segKey = c.segment || 'unknown';
+    const key = cn ? cn + '|' + segKey : 'raw|' + Object.keys(mergedC).length;
+    if(!mergedC[key]){
+      mergedC[key]=c;
       return;
     }
-    if(!mergedC[cn]){
-      mergedC[cn]=c;
-      return;
-    }
-    const m=mergedC[cn];
+    const m=mergedC[key];
     m.deals=m.deals.concat(c.deals);
     m._text+=' '+c._text;
     if(c.positioning && !m.positioning) m.positioning=c.positioning;
@@ -2296,19 +2294,17 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
   const totalDealsInStructured = Object.values(structuredData).reduce((s,g)=>s+g.deals.length,0);
   const hasFilter = filteredDealIds.size > 0 && filteredDealIds.size < totalDealsInStructured;
 
-  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey =====
+  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey + сегмент (B2B/B2C) =====
   const mergedByName = {};
   Object.values(structuredData).forEach(g=>{
-    const cn = matchKey(g.name);  // используем matchKey вместо getCanonicalName
-    if(!cn){
-      const k='raw:'+Object.keys(mergedByName).length;
-      mergedByName[k]=g;
-      return;
+    const cn = matchKey(g.name);
+    const segKey = g.segment || 'unknown';
+    const key = cn ? cn + '|' + segKey : 'raw|' + Object.keys(mergedByName).length;
+    
+    if(!mergedByName[key]){
+      mergedByName[key]={name:g.name,type:'',positioning:'',brands:'',isB2B:false,segment:g.segment,clients:{},deals:[]};
     }
-    if(!mergedByName[cn]){
-      mergedByName[cn]={name:g.name,type:'',positioning:'',brands:'',isB2B:false,segment:g.segment,clients:{},deals:[]};
-    }
-    const m=mergedByName[cn];
+    const m=mergedByName[key];
     if(g.isB2B){ m.isB2B=true; m.segment='b2b'; }
     if(!m.type || m.type==='Не указан' || m.type==='Частный клиент') m.type=g.type||m.type;
     if(!m.positioning) m.positioning=g.positioning||'';
@@ -2382,6 +2378,23 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
         date: d.created || '',
         contactId: d.contactId || ''
       }));
+    
+    // Отладка для Пинчевской
+    if (group.name.toLowerCase().includes('пинчевск') || group.name.toLowerCase().includes('екатерина')) {
+      console.log('=== ПИНЧЕВСКАЯ ===', {
+        name: group.name,
+        segment: group.segment,
+        isB2B: group.isB2B,
+        isB2C: group.isB2C,
+        avgCheck: avgCheck,
+        ltvPerYear: ltvPerYear,
+        totalBudget: totalBudget,
+        wonCount: wonCount,
+        totalDeals: totalDeals,
+        col: col,
+        row: row
+      });
+    }
     
     arr.push({
       company: group.name,
