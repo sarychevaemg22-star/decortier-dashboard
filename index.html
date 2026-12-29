@@ -574,7 +574,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал: Делюкс = LTV/год >5 млн И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клиенты с одинаковым именем склеиваются. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал: <b>Делюкс = чек ≥1 млн</b> ИЛИ (LTV/год >5 млн И чек ≥500к); Премиум = чек 100к-1млн; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клиенты с одинаковым именем склеиваются. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -2181,11 +2181,11 @@ function buildSegmentsClient(deals){
   }
   if (!yearSpan || isNaN(yearSpan) || yearSpan <= 0) yearSpan = 1;
   
-  // ===== СКЛЕЙКА ДУБЛЕЙ ПО КАНОНИЧЕСКОМУ ИМЕНИ =====
+  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey =====
   const mergedC = {};
   Object.values(clients).forEach(c=>{
-    const cn = getCanonicalName(c.company).trim().toLowerCase();
-    if(!cn || cn==='без имени'){
+    const cn = matchKey(c.company);
+    if(!cn){
       mergedC['raw'+Object.keys(mergedC).length]=c;
       return;
     }
@@ -2213,8 +2213,10 @@ function buildSegmentsClient(deals){
     let lastWon=0;c.deals.forEach(d=>{if(isStageWon(d)){const cr=getCreated(d);if(cr&&cr>lastWon)lastWon=cr;}});
     const recency=lastWon?Math.round((now-lastWon)/DAY):9999;
     
+    // ГОРИЗОНТАЛЬ: чек ≥1 млн → Делюкс (первый приоритет)
     let col='эконом';
-    if (avgCheck >= 500000 && ltvPerYear > 5000000) col = 'делюкс';
+    if (avgCheck >= 1000000) col = 'делюкс';
+    else if (avgCheck >= 500000 && ltvPerYear > 5000000) col = 'делюкс';
     else if (avgCheck >= 100000) col = 'премиум-бизнес';
     
     let row='редко';
@@ -2294,11 +2296,11 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
   const totalDealsInStructured = Object.values(structuredData).reduce((s,g)=>s+g.deals.length,0);
   const hasFilter = filteredDealIds.size > 0 && filteredDealIds.size < totalDealsInStructured;
 
-  // ===== СКЛЕЙКА ДУБЛЕЙ ПО КАНОНИЧЕСКОМУ ИМЕНИ =====
+  // ===== СКЛЕЙКА ДУБЛЕЙ ПО matchKey =====
   const mergedByName = {};
   Object.values(structuredData).forEach(g=>{
-    const cn = getCanonicalName(g.name).trim().toLowerCase();
-    if(!cn || cn==='без имени'){
+    const cn = matchKey(g.name);  // используем matchKey вместо getCanonicalName
+    if(!cn){
       const k='raw:'+Object.keys(mergedByName).length;
       mergedByName[k]=g;
       return;
@@ -2346,13 +2348,17 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
+    // ===== ГОРИЗОНТАЛЬ: чек ≥1 млн → Делюкс (первый приоритет) =====
     let col = 'эконом';
-    if (avgCheck >= 500000 && ltvPerYear > 5000000) {
+    if (avgCheck >= 1000000) {
+      col = 'делюкс';
+    } else if (avgCheck >= 500000 && ltvPerYear > 5000000) {
       col = 'делюкс';
     } else if (avgCheck >= 100000) {
       col = 'премиум-бизнес';
     }
     
+    // ===== ВЕРТИКАЛЬ: по АБСОЛЮТНОМУ количеству заказов за период =====
     let row = 'редко';
     if (totalOrders > 5) {
       row = 'много-часто';
