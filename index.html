@@ -574,7 +574,7 @@
 </div>
 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
 <h3 class="font-bold text-gray-900 mb-1">🧭 Матрица квалификации (ТЗ «Партнерка»)</h3>
-<p class="text-xs text-gray-500">Горизонталь — потенциал: Делюкс = LTV/год >5 млн И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
+<p class="text-xs text-gray-500">Горизонталь — потенциал: Делюкс = LTV/год >5 млн И чек ≥500к; Премиум = чек 100-500к; Эконом = чек ≤100к. Вертикаль — поведение (абсолютно за период): Много-часто = >5 заказов; Умеренно = 3-5; Редко = <3. yearSpan = количество выбранных лет в фильтре (используется только для горизонтали). Клиенты с одинаковым именем склеиваются. Клик по ячейке — список клиентов; клик по клиенту — раскрытие сделок.</p>
 <div id="seg-calib" class="text-xs text-gray-600 mt-2"></div>
 </div>
 <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 overflow-x-auto">
@@ -771,7 +771,7 @@ const COMPANY_ALIASES = {
 'строительный двор комплектация': 'Строительный Двор.Комплектация',
 'ооо форси': 'ФорСи', 'форси': 'ФорСи',
 'дэфидд эстейт': 'ДЭФИДД ЭСТЕЙТ', 'дэфиддэстейт': 'ДЭФИДД ЭСТЕЙТ',
-'парцель пропетриз': 'Парцель Пропетриз', 'парцельпропетриз': 'Парцель Пропетриз',
+'парцель пропетриз': 'Парцель Пропертиз', 'парцельпропетриз': 'Парцель Пропертиз', 'парцель пропертиз': 'Парцель Пропертиз', 'парцель': 'Парцель Пропертиз',
 'студия ольги тереховой': 'Студия Ольги Тереховой',
 'берлога': 'Берлога', 'вероника': 'Вероника',
 'студия дизайна елены потемкиной': 'Студия Дизайна Елены Потемкиной',
@@ -2181,8 +2181,28 @@ function buildSegmentsClient(deals){
   }
   if (!yearSpan || isNaN(yearSpan) || yearSpan <= 0) yearSpan = 1;
   
-  const arr=[];
+  // ===== СКЛЕЙКА ДУБЛЕЙ ПО КАНОНИЧЕСКОМУ ИМЕНИ =====
+  const mergedC = {};
   Object.values(clients).forEach(c=>{
+    const cn = getCanonicalName(c.company).trim().toLowerCase();
+    if(!cn || cn==='без имени'){
+      mergedC['raw'+Object.keys(mergedC).length]=c;
+      return;
+    }
+    if(!mergedC[cn]){
+      mergedC[cn]=c;
+      return;
+    }
+    const m=mergedC[cn];
+    m.deals=m.deals.concat(c.deals);
+    m._text+=' '+c._text;
+    if(c.positioning && !m.positioning) m.positioning=c.positioning;
+    if(c.brandsField && !m.brandsField) m.brandsField=c.brandsField;
+    if(c.companyType && c.companyType!=='Не указан' && (!m.companyType||m.companyType==='Не указан'||m.companyType==='Частный клиент')) m.companyType=c.companyType;
+  });
+  
+  const arr=[];
+  Object.values(mergedC).forEach(c=>{
     const success=c.deals.filter(isStageWon);
     const ltv=success.reduce((s,d)=>s+getAmount(d),0);
     const avgCheck=success.length?Math.round(ltv/success.length):0;
@@ -2193,12 +2213,10 @@ function buildSegmentsClient(deals){
     let lastWon=0;c.deals.forEach(d=>{if(isStageWon(d)){const cr=getCreated(d);if(cr&&cr>lastWon)lastWon=cr;}});
     const recency=lastWon?Math.round((now-lastWon)/DAY):9999;
     
-    // ГОРИЗОНТАЛЬ: порог Делюкс = 5 млн/год (вместо 10 млн)
     let col='эконом';
     if (avgCheck >= 500000 && ltvPerYear > 5000000) col = 'делюкс';
     else if (avgCheck >= 100000) col = 'премиум-бизнес';
     
-    // ВЕРТИКАЛЬ: по абсолютному количеству заказов за период
     let row='редко';
     if(totalOrders>5)row='много-часто';
     else if(totalOrders>=3)row='умеренно';
@@ -2276,8 +2294,29 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
   const totalDealsInStructured = Object.values(structuredData).reduce((s,g)=>s+g.deals.length,0);
   const hasFilter = filteredDealIds.size > 0 && filteredDealIds.size < totalDealsInStructured;
 
+  // ===== СКЛЕЙКА ДУБЛЕЙ ПО КАНОНИЧЕСКОМУ ИМЕНИ =====
+  const mergedByName = {};
+  Object.values(structuredData).forEach(g=>{
+    const cn = getCanonicalName(g.name).trim().toLowerCase();
+    if(!cn || cn==='без имени'){
+      const k='raw:'+Object.keys(mergedByName).length;
+      mergedByName[k]=g;
+      return;
+    }
+    if(!mergedByName[cn]){
+      mergedByName[cn]={name:g.name,type:'',positioning:'',brands:'',isB2B:false,segment:g.segment,clients:{},deals:[]};
+    }
+    const m=mergedByName[cn];
+    if(g.isB2B){ m.isB2B=true; m.segment='b2b'; }
+    if(!m.type || m.type==='Не указан' || m.type==='Частный клиент') m.type=g.type||m.type;
+    if(!m.positioning) m.positioning=g.positioning||'';
+    if(!m.brands) m.brands=g.brands||'';
+    Object.assign(m.clients,g.clients);
+    m.deals=m.deals.concat(g.deals);
+  });
+
   const arr=[];
-  Object.values(structuredData).forEach(group=>{
+  Object.values(mergedByName).forEach(group=>{
     if(segClassFilter==='b2b' && !group.isB2B && group.segment !== 'b2b') return;
     if(segClassFilter==='b2c' && !group.isB2C && group.segment !== 'b2c') return;
     
@@ -2307,7 +2346,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
     const premiumBrandHits = PREMIUM_LOCAL.filter(b => fullText.includes(b)).length;
     const midBrandHits = MID_LOCAL.filter(b => fullText.includes(b)).length;
     
-    // ===== ГОРИЗОНТАЛЬ: порог Делюкс = 5 млн/год (вместо 10 млн) =====
     let col = 'эконом';
     if (avgCheck >= 500000 && ltvPerYear > 5000000) {
       col = 'делюкс';
@@ -2315,7 +2353,6 @@ function buildSegmentsFromStructured(structuredData, filteredDeals){
       col = 'премиум-бизнес';
     }
     
-    // ===== ВЕРТИКАЛЬ: по АБСОЛЮТНОМУ количеству заказов за период =====
     let row = 'редко';
     if (totalOrders > 5) {
       row = 'много-часто';
